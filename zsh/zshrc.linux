@@ -5,6 +5,7 @@
 typeset -U path PATH
 [ -d "$HOME/bin" ] && path=("$HOME/bin" $path)
 [ -d "$HOME/.local/bin" ] && path=("$HOME/.local/bin" $path)
+[ -d "$HOME/.local/share/dotfiles/shell-tools/current/bin" ] && path=("$HOME/.local/share/dotfiles/shell-tools/current/bin" $path)
 # dotfiles yolo 래퍼(`claude --yolo`, `agy --yolo` → `--dangerously-skip-permissions`, install.sh 3.5 단계, #109).
 # 같은 이름의 실제 실행 파일보다 앞서야 하므로 PATH 설정의 맨 마지막에 맨 앞으로 넣는다. 자식 프로세스가 PATH 를 물려받아
 # 비대화형 셸·bash·스크립트에서도 동작한다.
@@ -43,6 +44,7 @@ bindkey '^[[A' history-beginning-search-backward
 bindkey '^[[B' history-beginning-search-forward
 
 # ── 프롬프트 — starship (없으면 기본 프롬프트로 폴백) ────────
+[[ ! -r "$HOME/.config/dotfiles/zsh/mise.zsh" ]] || source "$HOME/.config/dotfiles/zsh/mise.zsh"
 if command -v starship >/dev/null; then
   eval "$(starship init zsh)"
 else
@@ -51,14 +53,7 @@ else
 fi
 
 # ── 있을 때만 켜는 도구 ─────────────────────────────────────
-if command -v zoxide >/dev/null; then
-  export _ZO_DOCTOR=0
-  eval "$(zoxide init zsh --cmd cd)"
-fi
-if command -v fzf >/dev/null; then
-  source <(fzf --zsh) 2>/dev/null || true   # fzf < 0.48 은 --zsh 미지원
-  export FZF_DEFAULT_OPTS="--height 40% --layout=reverse --border --info=inline"
-fi
+[[ ! -r "$HOME/.config/dotfiles/zsh/tools.zsh" ]] || source "$HOME/.config/dotfiles/zsh/tools.zsh"
 
 # ── alias ──────────────────────────────────────────────────
 if command -v eza >/dev/null; then

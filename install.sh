@@ -3,17 +3,24 @@
 #
 # 사용법:
 #   git clone https://github.com/LeeYudok/dotfiles.git && cd dotfiles && ./install.sh
+#   ./install.sh --latest-shell-tools      # 비대화형 실행에서도 Starship·zsh 최신판 설치
+#   ./install.sh --no-latest-shell-tools   # 최신판 조회·질문 생략
+#   ./install.sh --with-atuin --with-mise   # 선택 도구 설치 (각각 지정 가능)
 #
 # 동작 (섹션 번호 = 아래 주석 번호 = README 단계 표):
 #   0.   의존성·설정 사전 검사 — 누락·잘못된 설정은 홈 변경 전에 종료. Claude JSON은 객체만 허용. Git Bash/MSYS/Cygwin 미지원
 #   1.   zsh / starship / 플러그인 / jq 설치 (없을 때만; macOS 는 eza·bat·zoxide 포함)
+#        온라인 대화형 실행에서는 Starship·zsh 최신판 설치 여부를 묻는다. macOS 는 Homebrew,
+#        Linux 는 검증한 Starship 바이너리와 zsh 소스 빌드를 사용자 홈에 설치한다.
 #        Linux 는 zoxide·fzf·eza 를 GitHub 릴리스에서 ~/.local/bin 에 설치 (sudo 불필요)
+#        ripgrep(rg), fd, bat 은 공통 도구다. Atuin·mise 는 플래그를 지정할 때만 설치한다.
 #        Linux 플러그인은 패키지별로 설치 여부를 확인해 새로 설치한 것만 기록.
 #        sudo 를 비밀번호 없이 쓸 수 없거나 패키지 설치에 실패하면 GitHub 태그 tarball 을 ~/.local/share/zsh/plugins 에 설치
 #   2.   starship.toml 배치 (~/.config/starship.toml) + eza 아이콘 테마 배치 (~/.config/eza/theme.yml)
 #   2.5. Nerd Fonts 설치 (JetBrainsMono, D2Coding; 마커 파일로 재설치 방지)
 #        WSL 에서는 건너뛰고 안내만 — 글리프는 Windows 쪽 터미널이 그리므로 폰트도 Windows 에 설치해야 한다
 #   3.   OS 에 맞는 zshrc 배치 (~/.zshrc). 머신별 alias/함수는 ~/.zshrc.local (미추적, 이 스크립트가 만들지 않음)
+#        공통·선택 도구의 초기화 파일은 ~/.config/dotfiles/zsh/ 에 배치한다.
 #   3.5. yolo 래퍼 배치 (~/.local/share/dotfiles/bin/claude·agy) — `--yolo` 를 `--dangerously-skip-permissions` 로 바꿔 실행.
 #        PATH 에 있는 명령만. zshrc 가 이 디렉터리를 PATH 맨 앞에 둔다
 #   4.   Claude Code statusline 스크립트 배치 (~/.claude/statusline-command.sh)
@@ -49,6 +56,21 @@ cd "$(dirname "$0")"
 OS="$(uname -s)"
 info() { printf '\033[1;34m[install]\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31m[install] 오류:\033[0m %s\n' "$*" >&2; exit 1; }
+
+latest_mode=ask
+with_atuin=0
+with_mise=0
+for arg in "$@"; do
+  case "$arg" in
+    --latest-shell-tools|--no-latest-shell-tools)
+      [ "$latest_mode" = ask ] || die "최신판 설치 옵션은 하나만 지정하라."
+      if [ "$arg" = --latest-shell-tools ]; then latest_mode=yes; else latest_mode=no; fi ;;
+    --with-atuin) with_atuin=1 ;;
+    --with-mise) with_mise=1 ;;
+    -h|--help) sed -n '4,8p' "$0"; exit 0 ;;
+    *) die "알 수 없는 옵션: $arg (./install.sh --help)" ;;
+  esac
+done
 
 # ── 0. 의존성 사전 검사 (홈 파일 변경 전) ────────────────────
 # 여기서 실패하면 ~/.config/dotfiles/backup 을 포함해 아무것도 만들거나 바꾸지 않는다.
@@ -94,6 +116,29 @@ is_wsl() {
   [ "$OS" != "Darwin" ] && [ -r "$f" ] && grep -qi microsoft "$f"
 }
 
+# 최신판 조회에 성공한 대화형 실행만 묻는다. 자동 실행은 명시적으로 동의한 경우에만 조회한다.
+source lib/install/releases.sh
+source lib/install/latest-shell-tools.sh
+source lib/install/packages.sh
+latest_selected=0
+install_failed=0
+if [ "$latest_mode" = yes ] || { [ "$latest_mode" = ask ] && [ -t 0 ] && [ -t 2 ]; }; then
+  if resolve_latest_shell_tools; then
+    if [ "$latest_mode" = yes ]; then
+      latest_selected=1
+    else
+      printf 'Starship %s, zsh %s 최신 안정판으로 설치할까요? [y/N] ' "$STARSHIP_VERSION" "$ZSH_VERSION_LATEST" >&2
+      answer=""
+      read -r answer || true
+      case "$answer" in [yY]|[yY][eE][sS]|예) latest_selected=1 ;; esac
+    fi
+  elif [ "$latest_mode" = yes ]; then
+    die "최신판을 확인할 수 없다. 네트워크와 지원 아키텍처를 확인하라."
+  else
+    info "최신판 조회 불가 — 기본 설치 경로를 사용한다."
+  fi
+fi
+
 BACKUP_DIR="$HOME/.config/dotfiles/backup"
 # 이전 버전이 쓰던 ~/.dotfiles-backup 이 남아 있으면 새 위치로 옮긴다 (설치 전 원본 기록을 잃지 않도록)
 if [ -d "$HOME/.dotfiles-backup" ] && [ ! -e "$BACKUP_DIR" ]; then
@@ -127,126 +172,30 @@ record() {              # record <manifest 파일명> <값>
 }
 
 # ── 1. 패키지 설치 ──────────────────────────────────────────
-if [ "$OS" = "Darwin" ]; then
-  for pkg in starship eza bat zoxide fzf fd jq zsh-autosuggestions zsh-syntax-highlighting; do
-    brew list "$pkg" >/dev/null 2>&1 || { info "brew install $pkg"; brew install "$pkg"; record brew-installed.txt "$pkg"; }
-  done
-else
-  # Linux (RHEL/Rocky/Debian 계열 공통)
-  command -v zsh >/dev/null || {
-    info "zsh 설치"
-    if command -v dnf >/dev/null; then sudo dnf install -y zsh
-    elif command -v apt-get >/dev/null; then sudo apt-get install -y zsh
-    else echo "지원하지 않는 패키지 매니저 — zsh 수동 설치 필요"; exit 1; fi
-    record pkg-installed.txt zsh
-  }
-  command -v starship >/dev/null || {
-    info "starship 설치 (공식 스크립트 → /usr/local/bin, sudo 불가 시 ~/.local/bin)"
-    if sudo -n true 2>/dev/null; then
-      curl -sS https://starship.rs/install.sh | sh -s -- -y
-      record bin-installed.txt /usr/local/bin/starship
-    else
-      mkdir -p "$HOME/.local/bin"
-      curl -sS https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"
-      record bin-installed.txt "$HOME/.local/bin/starship"
-    fi
-  }
-  # sudo 없이 쓸 수 있는 폴백: GitHub 태그 tarball(버전 고정)을 ~/.local/share/zsh/plugins/<name> 에 푼다.
-  # 두 저장소 모두 GitHub Release 가 없어 releases/latest 로 최신 태그를 알 수 없으므로 태그를 고정한다.
-  PLUGIN_DIR="$HOME/.local/share/zsh/plugins"
-  install_plugin_tarball() {   # install_plugin_tarball <이름> <태그>
-    local name="$1" tag="$2" tmp src
-    # 설치 스크립트가 만들지 않은 같은 이름의 경로가 있으면 그 안에 풀거나 기록하지 않는다 (purge 가 지우게 되므로)
-    if [ -e "$PLUGIN_DIR/$name" ] || [ -L "$PLUGIN_DIR/$name" ]; then
-      info "경고: $PLUGIN_DIR/$name 이 이미 있음 (구조가 다름) — $name 설치 건너뜀"
-      return 0
-    fi
-    tmp="$(mktemp -d)"
-    if curl -fsSL -o "$tmp/src.tar.gz" "https://github.com/zsh-users/$name/archive/refs/tags/$tag.tar.gz" \
-       && tar -xzf "$tmp/src.tar.gz" -C "$tmp" \
-       && src="$(find "$tmp" -mindepth 2 -maxdepth 2 -type f -name "$name.zsh" | head -n1)" && [ -n "$src" ]; then
-      mkdir -p "$PLUGIN_DIR"
-      mv "$(dirname "$src")" "$PLUGIN_DIR/$name"
-      record plugin-installed.txt "$PLUGIN_DIR/$name"
-      info "$name $tag 설치 → ~/.local/share/zsh/plugins (sudo 없이)"
-    else
-      info "경고: $name 설치 실패 — 패키지(sudo)·tarball 모두 불가"
-    fi
-    rm -rf "$tmp"
-  }
-  # 파일 경로는 배포판마다 다르므로 패키지 DB로 확인한다. 기존 패키지는 manifest에 넣지 않는다.
-  # 패키지 설치는 sudo 를 비밀번호 없이 쓸 수 있을 때만 시도한다 (프롬프트로 무인 설치가 멈추지 않게).
-  # 도중에 sudo 자격 캐시가 만료돼도 프롬프트가 뜨지 않도록 각 호출에도 -n 을 붙인다.
-  if sudo -n true 2>/dev/null; then can_sudo=1; else can_sudo=0; fi
-  for spec in zsh-autosuggestions:v0.7.1 zsh-syntax-highlighting:0.8.0; do
-    pkg="${spec%%:*}"
-    if command -v dnf >/dev/null; then
-      rpm -q "$pkg" >/dev/null 2>&1 && continue
-    elif command -v apt-get >/dev/null; then
-      [ "$(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2>/dev/null)" = 'installed' ] && continue
-    fi
-    [ -f "$PLUGIN_DIR/$pkg/$pkg.zsh" ] && continue   # 이전 실행에서 tarball 로 설치함
-    if [ "$can_sudo" = 1 ]; then
-      if command -v dnf >/dev/null; then
-        rpm -q epel-release >/dev/null 2>&1 \
-          || { sudo -n dnf install -y epel-release && record pkg-installed.txt epel-release; } || true
-        sudo -n dnf install -y "$pkg" && { record pkg-installed.txt "$pkg"; continue; }
-      else
-        sudo -n apt-get install -y "$pkg" && { record pkg-installed.txt "$pkg"; continue; }
-      fi
-      info "경고: $pkg 패키지 설치 실패 — tarball 로 대신 설치"
-    fi
-    install_plugin_tarball "$pkg" "${spec#*:}"
-  done
-  # jq — statusline 런타임 전용. sudo 가 없으면 설치를 건너뛰고 경고만 (셸 환경 자체는 jq 없이도 동작)
-  command -v jq >/dev/null || {
-    if command -v dnf >/dev/null; then pm=dnf; else pm=apt-get; fi
-    if ! sudo -n true 2>/dev/null; then
-      info "경고: jq 없음 + sudo 불가 — Claude statusline 은 jq 설치 전까지 동작하지 않음 (dnf/apt install jq)"
-    elif info "jq 설치" && sudo -n "$pm" install -y jq; then
-      record pkg-installed.txt jq
-    else
-      info "경고: jq 설치 실패 — Claude statusline 은 jq 설치 전까지 동작하지 않음 ($pm install jq)"
-    fi
-  }
-  # zoxide / fzf / eza — 배포판 저장소에 없거나 낡은 경우가 많아 GitHub 릴리스 바이너리를 ~/.local/bin 에 둔다 (sudo 불필요)
-  latest_tag() { curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$1/releases/latest" | sed 's#.*/tag/##'; }
-  install_release_bin() {   # install_release_bin <명령> <tar.gz URL>
-    local name="$1" url="$2" tmp src
-    tmp="$(mktemp -d)"
-    if curl -fsSL -o "$tmp/pkg.tar.gz" "$url" && tar -xzf "$tmp/pkg.tar.gz" -C "$tmp" \
-       && src="$(find "$tmp" -type f -name "$name" | head -n1)" && [ -n "$src" ]; then
-      mkdir -p "$HOME/.local/bin"
-      install -m 755 "$src" "$HOME/.local/bin/$name"
-      record bin-installed.txt "$HOME/.local/bin/$name"
-      info "$name 설치 → ~/.local/bin"
-    else
-      info "경고: $name 설치 실패 ($url)"
-    fi
-    rm -rf "$tmp"
-  }
-  case "$(uname -m)" in
-    x86_64|amd64)  arch_rust=x86_64;  arch_go=amd64; eza_libc=musl ;;
-    aarch64|arm64) arch_rust=aarch64; arch_go=arm64; eza_libc=gnu ;;   # eza 는 aarch64 musl 빌드가 없다
-    *)             arch_rust="" ;;
-  esac
-  if [ -z "$arch_rust" ]; then
-    info "경고: $(uname -m) 용 zoxide/fzf/eza 바이너리 없음 — 건너뜀"
+if [ "$latest_selected" = 1 ]; then
+  if { [ "$OS" = Darwin ] && install_latest_brew_shell_tools; } ||
+     { [ "$OS" != Darwin ] && install_latest_linux_shell_tools; }; then
+    info "최신 안정판 확인: Starship $STARSHIP_VERSION · zsh $ZSH_VERSION_LATEST"
   else
-    command -v zoxide >/dev/null || {
-      if tag="$(latest_tag ajeetdsouza/zoxide)" && [ -n "$tag" ]; then
-        install_release_bin zoxide "https://github.com/ajeetdsouza/zoxide/releases/download/$tag/zoxide-${tag#v}-$arch_rust-unknown-linux-musl.tar.gz"
-      else info "경고: zoxide 최신 버전 확인 실패 — 건너뜀"; fi
-    }
-    command -v fzf >/dev/null || {
-      if tag="$(latest_tag junegunn/fzf)" && [ -n "$tag" ]; then
-        install_release_bin fzf "https://github.com/junegunn/fzf/releases/download/$tag/fzf-${tag#v}-linux_$arch_go.tar.gz"
-      else info "경고: fzf 최신 버전 확인 실패 — 건너뜀"; fi
-    }
-    command -v eza >/dev/null || \
-      install_release_bin eza "https://github.com/eza-community/eza/releases/latest/download/eza_$arch_rust-unknown-linux-$eza_libc.tar.gz"
+    info "경고: 최신판 설치를 완료하지 못했다. 사용 가능한 도구로 기본 설치를 계속한다." >&2
+    install_failed=1
   fi
 fi
+if [ "$OS" != Darwin ] && [ -x "$HOME/.local/share/dotfiles/shell-tools/current/bin/zsh" ]; then
+  export PATH="$HOME/.local/share/dotfiles/shell-tools/current/bin:$PATH"
+fi
+install_base_packages
+for extra in mise atuin; do
+  case "$extra" in
+    atuin) [ "$with_atuin" = 1 ] || continue ;;
+    mise) [ "$with_mise" = 1 ] || continue ;;
+  esac
+  if ! install_optional_cli "$extra"; then
+    info "경고: $extra 선택 설치를 완료하지 못했다." >&2
+    install_failed=1
+    if [ "$extra" = atuin ]; then with_atuin=0; else with_mise=0; fi
+  fi
+done
 
 # ── 2. starship.toml · eza theme.yml ───────────────────────
 deploy_file starship/starship.toml "$HOME/.config/starship.toml" starship.toml
@@ -295,6 +244,14 @@ fi
 # ── 3. zshrc ───────────────────────────────────────────────
 if [ "$OS" = "Darwin" ]; then SRC=zsh/zshrc.macos; else SRC=zsh/zshrc.linux; fi
 deploy_file "$SRC" "$HOME/.zshrc" zshrc
+zsh_config_dir="$HOME/.config/dotfiles/zsh"
+deploy_file zsh/rc.d/tools.zsh "$zsh_config_dir/tools.zsh" zsh-tools.zsh
+if [ "$with_atuin" = 1 ]; then
+  deploy_file zsh/rc.d/atuin.zsh "$zsh_config_dir/atuin.zsh" zsh-atuin.zsh
+fi
+if [ "$with_mise" = 1 ]; then
+  deploy_file zsh/rc.d/mise.zsh "$zsh_config_dir/mise.zsh" zsh-mise.zsh
+fi
 info ".zshrc 배치 완료 ($SRC)"
 [ -f "$HOME/.zshrc.local" ] || info "참고: 머신별 alias/함수는 ~/.zshrc.local 에 (템플릿: zsh/zshrc.local.example). 없으면 건너뜀"
 
@@ -429,8 +386,11 @@ fi
 
 # ── 7. 기본 셸 ─────────────────────────────────────────────
 ZSH_PATH="$(command -v zsh)"
-if [ "${SHELL:-}" != "$ZSH_PATH" ]; then
+if [ "$ZSH_PATH" = "$HOME/.local/share/dotfiles/shell-tools/current/bin/zsh" ]; then
+  info "최신 zsh 시작: exec \"\$HOME/.local/share/dotfiles/shell-tools/current/bin/zsh\""
+elif [ "${SHELL:-}" != "$ZSH_PATH" ]; then
   info "기본 셸이 zsh 가 아님 → 변경하려면: chsh -s $ZSH_PATH"
 fi
 
 info "완료. 새 셸을 열거나 'exec zsh' 로 적용."
+exit "$install_failed"

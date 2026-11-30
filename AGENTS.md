@@ -26,12 +26,16 @@
 | 경로 | 배치 위치 | 역할 |
 |---|---|---|
 | `install.sh` | — | 부트스트랩. 의존성 검사 → 패키지(sudo 불가 시 플러그인은 태그 tarball 폴백) → starship.toml → Nerd Fonts → zshrc → statusline + `statusLine` 키 merge → Codex `status_line` 키 merge + 비용 훅 → Antigravity statusline + `statusLine` 키 merge → chsh 안내 |
+| `lib/install/latest-shell-tools.sh` | — | Starship·zsh 최신 안정판 조회와 설치. Homebrew 또는 검증된 Linux 사용자용 번들을 사용한다 |
+| `lib/install/packages.sh`, `lib/install/releases.sh` | — | 기본 패키지·선택 CLI 설치와 릴리스 검증 |
+| `scripts/test-latest-shell-tools.sh` | — | 최신판 질문·오프라인, Linux 번들, 개발 도구·셸 연동·purge 모의 시험 |
 | `uninstall.sh` | — | `install.sh` 의 역연산. `--purge`(새로 설치한 패키지까지), `--keep-backup` |
 | `starship/starship.toml` | `~/.config/starship.toml` | 프롬프트 정의 |
 | `eza/theme.yml` | `~/.config/eza/theme.yml` | eza 아이콘 덮어쓰기. 기본 아이콘 중 Nerd Font v3 전용 코드를 v2·v3 공통 글리프로 바꾼다 |
 | `zsh/zshrc.macos` | `~/.zshrc` (Darwin) | brew 기반. `HOMEBREW_PREFIX` 자동 감지 |
 | `zsh/zshrc.linux` | `~/.zshrc` (그 외) | 미니멀판. 도구가 없으면 기본 프롬프트·`ls --color`·일반 `cd` 로 폴백. 플러그인은 `/usr/share` 우선, 없으면 `~/.local/share/zsh/plugins` |
 | `zsh/zshrc.local.example` | 배치 안 함 | `~/.zshrc.local` 템플릿. 사용자가 직접 복사한다. **placeholder 만** 담는다 |
+| `zsh/rc.d/` | `~/.config/dotfiles/zsh/` | 두 zsh가 읽는 공통 도구 설정과 플래그로 설치한 Atuin·mise 초기화 |
 | `claude/statusline-command.sh` | `~/.claude/statusline-command.sh` | statusLine JSON(stdin) → 두 줄 출력. `jq` 필요 |
 | `codex/status-line.py` | 배치 안 함 | `check`/`apply`/`restore`. `~/.codex/config.toml` 의 `[tui]` `status_line` 키만 줄 단위로 편집. `install.sh`·`uninstall.sh` 가 호출 |
 | `codex/cost-hook.py` | `~/.codex/cost-hook.py` | Codex Stop 훅. rollout jsonl 의 `token_count` 를 API 단가로 환산해 `systemMessage` 로 출력. 단가표는 이 파일에 있다 |
@@ -82,7 +86,9 @@
 
 ## 불변 규칙 (스크립트를 고칠 때)
 
-- **멱등**: `install.sh`·`uninstall.sh` 는 몇 번을 재실행해도 결과가 같아야 한다. 패키지는 없을 때만 설치하고, 파일은 내용이 다를 때만 덮어쓴다.
+- **멱등**: `install.sh`·`uninstall.sh`는 같은 입력으로 재실행해도 결과가 같아야 한다. 기본 설치는 누락된 패키지만 설치한다. 최신판 설치는 사용자 동의를 받은 두 도구에 적용한다. 파일은 내용이 다를 때만 덮어쓴다.
+- **최신 셸 도구**: 릴리스 정보를 조회할 수 있는 대화형 설치에서만 Starship·zsh 최신판을 묻는다. Linux에서는 검증한 두 도구를 사용자 홈에 설치하고 둘 다 실행되는 것을 확인한 뒤 활성화한다. `--purge`는 소유 마커가 있는 번들만 지운다.
+- **검색·선택 도구**: 기본 설치에 `rg`·`fd`·`bat`을 포함한다. Atuin·mise 설치와 초기화는 각각 명시 플래그로 켠다. Atuin은 로컬 기록만 설정하며 제거 시 사용자 기록을 보존한다.
 - **실패는 변경 전에**: 의존성 검사(0 단계)에서 실패하면 `~/.config/dotfiles/backup` 을 포함해 홈에 아무것도 만들지 않는다. 새 전제 조건은 0 단계에 추가한다. Claude 설정은 최상위 객체까지 확인하고, Linux는 패키지 조회 도구(rpm/dpkg-query)도 검사한다.
 - **덮어쓰기 전 백업**: 홈 파일 배치는 반드시 `deploy_file` 을 거친다(최초 원본을 `.orig`/`.absent` 로 기록 → 내용이 다르면 `.bak` → 복사). `cp` 직접 호출 금지. 최초 기록은 재실행 때 갱신하지 않는다.
 - **`settings.json` 은 키 단위 merge**: `statusLine` 외의 키를 읽거나 바꾸지 않는다. 쓰기는 같은 디렉터리의 임시 파일 + `os.replace` 로 원자적으로, 기존 mode 를 보존한다. 깨진 JSON 이면 손대지 않고 중단한다.
@@ -104,6 +110,8 @@
 ## 검증
 
 PR·main push에서는 식별자·문법 검사를 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 직접 검토하고 아래 두 검사 스크립트를 실행한다. 식별자 검사는 Git 인덱스를 대상으로 하며 모든 시크릿을 탐지하지는 않는다. 동작에 관한 검증은 변경 범위에 맞춰 아래에서 선택한다.
+
+공개 커밋·푸시·PR 전에는 설치된 `dok3-privacy-gate`도 적용한다. 커밋 전에는 스테이징된 파일을 확인하고, 푸시·PR 전에는 새로 공개되는 커밋의 파일과 메시지를 확인한다. 검출 결과는 유형과 위치만 기록한다. 이 저장소의 공개 범위 규칙을 우선한다.
 
 ```bash
 # 문법 — bash·zsh는 파일마다 검사, Python은 컴파일 검사

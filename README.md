@@ -18,6 +18,10 @@ dotfiles/
 ├── .gitattributes             # 줄바꿈 고정 — 기본 LF, .ps1/.cmd 는 CRLF 그대로
 ├── .github/
 │   └── workflows/check.yml    # CI — 식별자·문법·AGENTS.yaml·밀폐형 시험
+├── lib/install/
+│   ├── packages.sh           # macOS·Linux 기본 패키지와 선택 CLI
+│   ├── latest-shell-tools.sh  # Starship·zsh 최신 안정판
+│   └── releases.sh           # HTTPS 릴리스 조회·SHA-256 검증·바이너리 배치
 ├── starship/
 │   └── starship.toml          # Catppuccin Mocha 팔레트 2줄 프롬프트, Nerd Font 글리프 (OS 공통)
 ├── eza/
@@ -25,7 +29,8 @@ dotfiles/
 ├── zsh/
 │   ├── zshrc.macos            # macOS 용 — brew 기반(Apple Silicon/Intel 자동), eza/bat/zoxide/fzf/pyenv/pnpm/플러그인
 │   ├── zshrc.linux            # Linux 서버용 — 같은 구조의 미니멀판, 도구는 있을 때만 활성
-│   └── zshrc.local.example    # 머신별 alias/함수 템플릿(placeholder) → ~/.zshrc.local (미추적) 로 복사해 사용
+│   ├── zshrc.local.example    # 머신별 alias/함수 템플릿 → ~/.zshrc.local
+│   └── rc.d/                  # 공통 검색·이동 설정과 선택 도구 초기화
 ├── yolo/
 │   └── wrapper.sh             # `claude --yolo`·`agy --yolo` → `--dangerously-skip-permissions` 실행 파일 → ~/.local/share/dotfiles/bin/{claude,agy}
 ├── claude/
@@ -51,6 +56,7 @@ dotfiles/
     ├── versions.sh                # 도구 버전·사용 가능 여부 표 (--md 는 마크다운, 설치 안 함, #92)
     ├── check-agents-yaml.sh       # AGENTS.yaml 검증 — 구조·따옴표 없는 날짜·그래프·경로 (PyYAML 필요)
     ├── test-install-safety.sh     # 설치·제거 안전성 — 모의 apt/dnf/sudo 로 반복 제거·기록·purge·플러그인 폴백 (임시 HOME)
+    ├── test-latest-shell-tools.sh # 최신판 질문, 개발 도구 설치·셸 연동·purge 모의 시험
     ├── test-codex-status-line.sh  # codex/status-line.py 왕복 시험 (임시 HOME)
     ├── test-codex-cost-hook.sh    # cost-hook.py 금액 계산 + hooks.py 왕복 시험 (임시 HOME)
     ├── test-agy-statusline.sh     # agy/settings.py 왕복 + statusline 렌더 시험 (임시 HOME)
@@ -71,10 +77,10 @@ cd dotfiles && ./install.sh
 | # | 단계 | 내용 |
 |---|---|---|
 | 0 | 의존성 검사 | Git Bash/MSYS/Cygwin 이면 "WSL2 에서 실행" 안내와 함께 중단. `curl`·`unzip`·`python3`, macOS 는 `brew`, Linux 는 `dnf`+`rpm` 또는 `apt-get`+`dpkg-query` 가 없으면 **홈 파일을 하나도 만들지 않고** 종료. `~/.claude/settings.json`·`~/.gemini/antigravity-cli/settings.json` 이 깨진 JSON 또는 객체가 아닌 JSON이거나 `~/.codex/config.toml`·`~/.codex/hooks.json` 을 편집할 수 없는 상태(깨진 TOML·JSON, 예상 밖 구조 등)여도 여기서 중단. |
-| 1 | 패키지 설치 | macOS: brew 로 `starship eza bat zoxide fzf fd jq zsh-autosuggestions zsh-syntax-highlighting` (없을 때만). Linux: `zsh`(dnf/apt), `starship`(공식 스크립트, sudo 없으면 `~/.local/bin`), 자동완성 플러그인 2종(패키지별 설치 여부 확인, dnf 는 필요 시 EPEL 활성화 후. sudo 를 비밀번호 없이 쓸 수 없거나 패키지 설치에 실패하면 GitHub 태그 tarball → `~/.local/share/zsh/plugins`), `jq`(sudo 가능할 때만, 아니면 경고), `zoxide`·`fzf`·`eza`(GitHub 최신 릴리스 바이너리 → `~/.local/bin`, sudo 불필요, x86_64/aarch64). |
+| 1 | 패키지 설치 | 온라인 대화형 실행은 [Starship·zsh 최신판 설치](#starshipzsh-최신판)를 묻는다. 공통 CLI는 `eza`·`zoxide`·`fzf`·`jq`·`ripgrep`·`fd`·`bat`이다. `--with-atuin`, `--with-mise`를 지정하면 선택 도구를 추가한다. |
 | 2 | starship.toml · eza 테마 | `starship/starship.toml` → `~/.config/starship.toml`, `eza/theme.yml` → `~/.config/eza/theme.yml`(v3 전용 eza 아이콘을 v2·v3 공통 글리프로 덮어씀) |
 | 2.5 | Nerd Fonts | GitHub 최신 릴리스에서 `JetBrainsMono`, `D2Coding` zip 을 받아 `.ttf`/`.otf` 를 폰트 디렉터리(macOS `~/Library/Fonts`, Linux `~/.local/share/fonts` + `fc-cache`)에 설치. 폰트별 `.nerd-font-<name>-installed` 마커 파일로 재설치 방지. **WSL 에서는 건너뛰고 안내만** 한다 — [Windows (WSL2)](#windows-wsl2) 참고. |
-| 3 | zshrc | OS 에 맞는 `zsh/zshrc.*` → `~/.zshrc`. 머신별 alias/함수는 `~/.zshrc.local`(미추적) 에 두며 스크립트가 만들지 않는다 — 없으면 안내만. |
+| 3 | zshrc | OS에 맞는 `zsh/zshrc.*`를 `~/.zshrc`에, 공통·선택 도구 설정을 `~/.config/dotfiles/zsh/`에 배치한다. 머신별 alias와 함수는 `~/.zshrc.local`에 둔다. |
 | 3.5 | yolo 래퍼 | `yolo/wrapper.sh` → `~/.local/share/dotfiles/bin/claude`·`agy` (+x). 지금 PATH 에 있는 명령만 배치한다 — 없는 명령의 래퍼가 있으면 `command -v` 가 설치된 것으로 판단한다. 명령을 나중에 설치했으면 다시 실행한다. 동작은 [zsh](#zsh-zshrcmacos--zshrclinux) 절. |
 | 4 | Claude statusline | `claude/statusline-command.sh` → `~/.claude/statusline-command.sh` (+x). 스크립트 런타임에 `jq` 필요 — 없으면 경고만. 이어서 **python3** 로 `~/.claude/settings.json` 의 `statusLine` 키만 merge (다른 키 불변, 파일 없으면 생성). 같은 디렉터리의 임시 파일에 쓰고 `os.replace` 로 교체하므로 중단돼도 원본이 깨지지 않고, 기존 파일 mode 를 보존한다. |
 | 5 | Codex status line | Codex 를 쓰는 머신(`codex` 명령 또는 `~/.codex` 존재)에서만. `codex/status-line.py apply` 로 `~/.codex/config.toml` 의 `[tui]` `status_line` 키만 merge (다른 테이블·키·주석 불변, 파일 없으면 생성). 비용 훅 `codex/cost-hook.py` 를 `~/.codex/cost-hook.py` 로 배치하고 `codex/hooks.py apply` 로 `~/.codex/hooks.json` 의 `Stop` 에 그 항목 하나만 추가한다(다른 훅 불변). 원자적 쓰기와 mode 보존은 4 단계와 같다. `hooks.json` 이 깨진 JSON 이면 0 단계에서 중단. |
@@ -85,6 +91,22 @@ cd dotfiles && ./install.sh
 런타임 의존성: `curl`, `unzip`, `python3`(0 단계에서 검사). macOS 는 Homebrew, Linux 는 패키지 조회용 `rpm` 또는 `dpkg-query`도 필요하다. Windows 는 WSL2 안에서 실행한다. `jq` 는 statusline 스크립트(Claude·Antigravity) 런타임 전용이라 1 단계에서 자동 설치한다(Linux 는 sudo 가능할 때만).
 
 Linux 에서 sudo 권한이 없으면 **zsh 만 미리 설치돼 있으면 된다.** 나머지는 사용자 영역(`~/.local/bin`, `~/.local/share/zsh/plugins`)에 설치하거나 경고만 하고 넘어간다(jq 가 없으면 statusline 만 동작하지 않는다).
+
+### Starship·zsh 최신판
+
+`./install.sh`를 터미널에서 실행하고 공개 릴리스 정보를 확인할 수 있으면 두 버전을 보여 주고 묻는다. `y`를 입력하면 최신 안정판을 적용한다. Enter를 누르거나 릴리스 정보에 접근할 수 없으면 기본 설치를 진행한다.
+
+- macOS는 Homebrew 목록을 갱신한 뒤 Starship·zsh만 설치하거나 업그레이드한다. 기본 로그인 셸은 설치 마지막에 표시하는 안내에 따라 바꿀 수 있다.
+- Linux와 WSL2는 Starship 바이너리와 zsh 소스의 SHA-256을 확인한다. zsh 빌드 도구와 ncurses·PCRE2 개발 헤더가 없으면 비밀번호 없이 sudo를 쓸 수 있을 때 배포판 패키지로 설치한다. sudo를 쓸 수 없다면 출력된 패키지를 미리 준비한다. 설치가 끝나면 안내된 경로로 최신 zsh를 시작할 수 있다. `--purge`는 설치기가 소유한 사용자용 번들을 제거한다.
+- 자동화에서는 `./install.sh --latest-shell-tools`로 최신판 설치에 동의할 수 있다. 최신판 단계가 실패하면 종료 코드 1을 반환한다. `--no-latest-shell-tools`는 최신판 조회와 질문을 생략한다. 기본 설치에 필요한 패키지나 다운로드는 사전에 준비해야 한다.
+
+### 검색과 선택 도구
+
+macOS는 Homebrew로, Linux·WSL2의 x86_64·ARM64는 기존 명령이 없을 때 SHA-256을 확인한 릴리스 바이너리로 `rg`·`fd`·`bat`을 설치한다. Debian·Ubuntu의 `fdfind`·`batcat`도 zsh에서 `fd`·`bat`으로 쓸 수 있다.
+
+- **Ctrl-T**는 `fd`로 파일을 찾고 `bat`으로 미리 본다. 파일 내용을 검색하려면 `rg -n --color=always '검색어' | fzf --ansi`를 쓴다.
+- `./install.sh --with-atuin`은 **Ctrl-R**에 Atuin을 연결한다. 명령 기록은 로컬에 저장하고 자동 동기화와 업데이트 확인을 끈다. 기존 Atuin 기록은 제거할 때도 보존한다.
+- `./install.sh --with-mise`는 대화형 zsh에서 프로젝트가 지정한 도구 경로를 적용한다. 두 플래그는 함께 지정할 수 있다.
 
 멱등(idempotent): 재실행해도 안전하다. 배치 대상 파일(`starship.toml`·`eza/theme.yml`·`.zshrc`·yolo 래퍼·`statusline-command.sh`(Claude·Antigravity)·`~/.codex/cost-hook.py`)은 기존 파일과 내용이 다를 때만 `.bak` 백업 후 덮어쓴다 — `.bak` 은 1세대만 유지되므로 두 번 연속 다른 내용을 배치하면 첫 백업은 사라진다.
 
@@ -233,7 +255,7 @@ windows\uninstall-git.cmd -KeepBackup
 
 ## 프롬프트 (starship.toml)
 
-starship 1.26 기준. `[palettes.catppuccin_mocha]` 로 색을 이름으로 참조하고, 심볼은 전부 Nerd Font 글리프(이모지 없음).
+Starship 1.27.0에서 확인했다. `[palettes.catppuccin_mocha]`로 색을 이름으로 참조하고, 심볼은 Nerd Font 글리프를 쓴다.
 
 - 2줄: `╭─ OS아이콘 user @host dir git브랜치 [git상태] +추가 -삭제 via 언어버전 took 실행시간 백그라운드작업수` / `╰─ 종료코드 ❯`
 - 오른쪽 프롬프트(`right_format`)에 현재 시각 `HH:MM:SS`
@@ -360,8 +382,10 @@ API 환산 $1.23 · 이번 턴 +$0.04 · 입력 1.4M(캐시 90%) · 출력 11.3k
 
 PR·`main` push에서 식별자·문법 검사를 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 검토하고 `scripts/check-identifiers.sh`와 `scripts/check-syntax.sh`를 실행한다(Git·bash·zsh·python3 필요). CI 는 이 저장소의 `.github/workflows/check.yml` 이 같은 두 검사와 `AGENTS.yaml` 검증, 밀폐형 시험(`test-windows-paths.sh` 제외 — 실제 패키지·네트워크 설치)을 돌린다. `AGENTS.yaml` 을 고쳤으면 `scripts/check-agents-yaml.sh`(PyYAML 필요)로 검증한다. 식별자 검사는 스테이징된 파일의 정해진 패턴만 확인하므로 직접 검토도 필요하다.
 
+설치한 `dok3-privacy-gate` 스킬로 공개 범위를 추가 점검할 수 있다. 커밋 전에는 스테이징된 파일을 확인한다. 푸시·PR 전에는 대상 브랜치를 기준으로 새로 공개되는 커밋의 파일과 메시지를 검사한다. 스킬의 자동 검사에는 Bun이 필요하다.
+
 - 로컬에서 `~/.zshrc` / `~/.config/starship.toml` / `~/.claude/statusline-command.sh` / `~/.gemini/antigravity-cli/statusline-command.sh` / `~/.codex/cost-hook.py` / (Git Bash) `~/.bashrc` 를 바꾸면 이 저장소에도 반영해 커밋한다.
-- 머신별 일회성 설정(특정 호스트 alias 등)은 `~/.zshrc.local` 에 두고 저장소 zshrc 에는 넣지 않는다. 공통화 가능한 것만 양쪽 zshrc 에 반영.
+- 머신별 일회성 설정(특정 호스트 alias 등)은 `~/.zshrc.local`에 둔다. macOS·Linux의 공통 CLI 설정은 `zsh/rc.d/tools.zsh`에 둔다.
 - `install.sh` 에 단계를 추가하면 헤더 주석과 이 README 의 단계 표를 같이 고친다. 홈에 뭔가를 새로 만들면 `uninstall.sh` 에 그 역연산도 같이 넣는다. `windows/install-git.ps1` 과 `uninstall-git.ps1` 도 같은 관계다.
 - `windows/*.ps1` 은 UTF-8 BOM·CRLF, `*.cmd` 는 ASCII·CRLF 로 저장한다(Windows PowerShell 5.1·cmd.exe 가 한글·LF 를 잘못 읽는다). `scripts/test-windows-git.sh` 로 확인한다.
 - 작업은 이슈 먼저(`#N`) → `feat/issue-<N>-<slug>` 브랜치(`feat`/`fix`/`docs`/`chore`) → PR. 커밋 제목은 `feat(#N): ...`. 검증 명령은 [AGENTS.md](AGENTS.md#검증) 참고.

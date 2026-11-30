@@ -48,7 +48,11 @@ cmd "셸" zsh zsh --version
 cmd "셸" starship starship --version
 zsh_plugin zsh-autosuggestions
 zsh_plugin zsh-syntax-highlighting
-for t in eza bat zoxide fzf fd jq; do cmd "CLI 도구" "$t" "$t" --version; done
+for t in eza zoxide fzf rg jq atuin mise; do cmd "CLI 도구" "$t" "$t" --version; done
+fd_bin=fd; command -v fd >/dev/null 2>&1 || fd_bin=fdfind
+bat_bin=bat; command -v bat >/dev/null 2>&1 || bat_bin=batcat
+cmd "CLI 도구" fd "$fd_bin" --version
+cmd "CLI 도구" bat "$bat_bin" --version
 font JetBrainsMono
 font D2Coding
 cmd "하네스" "Claude Code" claude --version
