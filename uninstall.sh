@@ -49,6 +49,10 @@ restore_file "$HOME/.config/starship.toml" starship.toml
 restore_file "$HOME/.config/eza/theme.yml" eza-theme.yml
 rmdir "$HOME/.config/eza" 2>/dev/null || true   # 비어 있을 때만 제거
 restore_file "$HOME/.zshrc" zshrc
+for name in tools atuin mise; do
+  restore_file "$HOME/.config/dotfiles/zsh/$name.zsh" "zsh-$name.zsh"
+done
+rmdir "$HOME/.config/dotfiles/zsh" 2>/dev/null || true
 for name in claude agy; do
   restore_file "$HOME/.local/share/dotfiles/bin/$name" "yolo-$name"
 done
@@ -166,6 +170,7 @@ if [ "$OS" != "Darwin" ] && command -v fc-cache >/dev/null; then fc-cache -f "$F
 
 # ── 5. --purge: install.sh 가 새로 설치한 패키지/바이너리/플러그인 제거 ─
 if [ "$PURGE" = 1 ]; then
+  removed_shell_tools=0
   if [ "$OS" = "Darwin" ] && [ -s "$BACKUP_DIR/brew-installed.txt" ]; then
     while IFS= read -r pkg; do
       [ -n "$pkg" ] && brew list "$pkg" >/dev/null 2>&1 && { info "brew uninstall $pkg"; brew uninstall "$pkg"; }
@@ -178,6 +183,16 @@ if [ "$PURGE" = 1 ]; then
       info "삭제: $bin"
     done < "$BACKUP_DIR/bin-installed.txt"
   fi
+  # 최신판 옵션으로 만든 Linux 번들은 소유 마커가 있는 경우에만 제거한다.
+  shell_tools_root="$HOME/.local/share/dotfiles/shell-tools"
+  if [ ! -L "$shell_tools_root" ] && [ -f "$shell_tools_root/.dotfiles-managed" ] &&
+     [ ! -L "$shell_tools_root/.dotfiles-managed" ]; then
+    rm -rf "$shell_tools_root"
+    rmdir "$(dirname "$shell_tools_root")" 2>/dev/null || true
+    info "Linux 사용자용 Starship·zsh 최신판 제거"
+    removed_shell_tools=1
+  fi
+
   # sudo 없이 tarball 로 설치한 플러그인 — 기록된 경로 중 플러그인 디렉터리 아래 것만 지운다
   if [ -s "$BACKUP_DIR/plugin-installed.txt" ]; then
     while IFS= read -r dir; do
@@ -195,10 +210,10 @@ if [ "$PURGE" = 1 ]; then
     elif command -v apt-get >/dev/null; then sudo apt-get remove -y $pkgs || info "경고: apt-get remove 실패"; fi
   fi
   [ -s "$BACKUP_DIR/brew-installed.txt" ] || [ -s "$BACKUP_DIR/bin-installed.txt" ] || [ -s "$BACKUP_DIR/pkg-installed.txt" ] \
-    || [ -s "$BACKUP_DIR/plugin-installed.txt" ] \
+    || [ -s "$BACKUP_DIR/plugin-installed.txt" ] || [ "$removed_shell_tools" = 1 ] \
     || info "--purge: install.sh 가 새로 설치한 패키지 기록 없음 (이미 있던 도구는 건드리지 않음)"
 else
-  info "패키지(starship/eza/bat/zoxide/fzf/fd/플러그인)는 유지 — 제거하려면 --purge"
+  info "패키지와 사용자용 셸 도구 번들은 유지 — 제거하려면 --purge"
 fi
 
 # ── 6. 백업 디렉터리 정리 ──────────────────────────────────

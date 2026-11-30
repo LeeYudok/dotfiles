@@ -4,10 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for file in *.sh scripts/*.sh claude/*.sh agy/*.sh yolo/*.sh gitbash/bashrc gitbash/bash_profile; do
+for file in *.sh lib/install/*.sh scripts/*.sh claude/*.sh agy/*.sh yolo/*.sh gitbash/bashrc gitbash/bash_profile; do
   bash -n "$file"
 done
-for file in zsh/zshrc.*; do
+for file in zsh/zshrc.* zsh/rc.d/*.zsh; do
   zsh -n "$file"
 done
 python3 -m py_compile codex/*.py agy/*.py

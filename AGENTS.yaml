@@ -45,6 +45,22 @@ nodes:
   type: bash-script
   label: 'install.sh 의 역연산. --purge, --keep-backup'
   path: uninstall.sh
+- id: latest-shell-tools
+  type: bash-script
+  label: 'Starship·zsh 최신 안정판 조회 및 동의 후 설치. Linux 번들은 SHA-256을 확인하고 사용자 홈에서 활성화'
+  path: lib/install/latest-shell-tools.sh
+- id: install-packages
+  type: bash-script
+  label: 'macOS·Linux 기본 패키지와 선택 Atuin·mise 설치'
+  path: lib/install/packages.sh
+- id: release-download
+  type: bash-script
+  label: 'HTTPS 릴리스 조회, SHA-256 확인, 사용자 바이너리 배치'
+  path: lib/install/releases.sh
+- id: test-latest-shell-tools
+  type: test
+  label: '온라인·오프라인 질문, Linux 활성화, 공통·선택 도구 설치·셸 연동·purge 모의 시험'
+  path: scripts/test-latest-shell-tools.sh
 - id: install-git
   type: powershell-script
   label: '폐쇄망 Windows 부트스트랩. 사전 검사(서명) → Git 오프라인 설치 → PATH → Windows Terminal fragment·바로가기 → bashrc'
@@ -81,6 +97,12 @@ nodes:
   type: template
   label: '~/.zshrc.local 템플릿. 배치하지 않는다. placeholder 만'
   path: zsh/zshrc.local.example
+- id: zsh-cli-config
+  type: config
+  label: '공통 fzf·fd·bat·zoxide와 선택 Atuin·mise 초기화'
+  path: zsh/rc.d/tools.zsh
+  files: [zsh/rc.d/atuin.zsh, zsh/rc.d/mise.zsh]
+  deploy_to: '~/.config/dotfiles/zsh/'
 - id: yolo-wrapper
   type: sh-script
   label: 'claude·agy 를 대신 실행하며 --yolo 를 --dangerously-skip-permissions 로 치환. PATH 에서 자기 디렉터리 뒤의 실제 파일을 찾고 cmux shim 은 건너뛴다'
@@ -212,7 +234,7 @@ nodes:
   label: 'GitHub ryanoasis/nerd-fonts 릴리스 zip (JetBrainsMono, D2Coding)'
 - id: cli-tool-releases
   type: external-url
-  label: 'GitHub 릴리스 바이너리 (zoxide, fzf, eza) — Linux 에서 ~/.local/bin 에 설치'
+  label: 'GitHub 릴리스 바이너리 (zoxide, fzf, eza, rg, fd, bat, 선택 Atuin·mise) — Linux의 사용자 바이너리 경로에 설치'
 - id: zsh-plugin-tarballs
   type: external-url
   label: 'GitHub zsh-users 태그 tarball (zsh-autosuggestions v0.7.1, zsh-syntax-highlighting 0.8.0) — Linux 에서 sudo 불가·패키지 설치 실패 시 ~/.local/share/zsh/plugins 에 설치'
@@ -227,6 +249,15 @@ nodes:
   label: '반입한 Git for Windows 설치 파일 (windows/offline/, 미추적)'
 
 edges:
+- {from: install, to: latest-shell-tools, rel: invokes, env: [HOME]}
+- {from: install, to: install-packages, rel: invokes}
+- {from: install, to: zsh-cli-config, rel: deploys}
+- {from: install-packages, to: release-download, rel: invokes}
+- {from: latest-shell-tools, to: release-download, rel: invokes}
+- {from: zshrc-macos, to: zsh-cli-config, rel: sources}
+- {from: zshrc-linux, to: zsh-cli-config, rel: sources}
+- {from: test-latest-shell-tools, to: latest-shell-tools, rel: tests}
+- {from: ci-check, to: test-latest-shell-tools, rel: invokes}
 - {from: test-install-safety, to: install, rel: tests}
 - {from: test-install-safety, to: uninstall, rel: tests}
 - {from: install, to: package-query, rel: requires}
@@ -278,12 +309,17 @@ edges:
 - {from: test-yolo-wrapper, to: gitbash-bashrc, rel: tests}
 
 commands:
+  install:
+    latest_shell_tools: './install.sh --latest-shell-tools'
+    skip_latest_shell_tools: './install.sh --no-latest-shell-tools'
+    optional_cli: './install.sh --with-atuin --with-mise'
   syntax:
     all: scripts/check-syntax.sh
   roundtrip:
     install_twice: 'T="$(mktemp -d)"; HOME="$T" ./install.sh && HOME="$T" ./install.sh'
     uninstall_clean: 'HOME="$T" ./uninstall.sh && find "$T" -type f -not -path "*/Library/Caches/*"'
   tests:
+    latest_shell_tools: 'bash scripts/test-latest-shell-tools.sh'
     install_safety: scripts/test-install-safety.sh
     claude_statusline: 'echo ''{"workspace":{"current_dir":"/tmp"},"model":{"display_name":"test"}}'' | bash claude/statusline-command.sh'
     codex_status_line: scripts/test-codex-status-line.sh
@@ -310,6 +346,9 @@ env_keys:
 
 policies:
 - {id: public-repo, rule: '어느 머신에나 적용 가능한 것만 커밋. 호스트명·IP·내부 URL·토큰·사용자명 경로 금지', source: AGENTS.md}
+- {id: latest-shell-tools, rule: '온라인 대화형 실행에서만 최신판을 묻거나 --latest-shell-tools 로 명시 동의한다. Linux 사용자용 번들은 검증한 뒤 활성화하고 소유 마커 기준으로 purge 한다', source: AGENTS.md, files: [install.sh, uninstall.sh, lib/install/latest-shell-tools.sh]}
+- {id: optional-cli, rule: '기본 rg·fd·bat과 선택 Atuin·mise를 설치한다. Atuin 자동 동기화와 업데이트 확인을 끄고 제거 시 사용자 기록을 보존한다', source: AGENTS.md, files: [lib/install/packages.sh, zsh/rc.d/atuin.zsh]}
+- {id: privacy-gate, rule: '공개 커밋·푸시·PR 전 설치된 dok3-privacy-gate 로 공개 범위를 점검하고 저장소 식별자 검사도 실행한다', source: AGENTS.md}
 - {id: idempotent, rule: 'install.sh·uninstall.sh 는 재실행해도 결과가 같다', source: AGENTS.md}
 - {id: fail-before-change, rule: '0 단계 실패 시 홈에 아무것도 만들지 않는다. 새 전제 조건은 0 단계에. Claude JSON은 객체인지 검사, Linux는 rpm/dpkg-query 필수', source: AGENTS.md}
 - {id: deploy-file-only, rule: '홈 파일 배치는 deploy_file 로만(.orig/.absent → .bak → 복사). cp 직접 호출 금지', source: AGENTS.md, files: [install.sh]}

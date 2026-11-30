@@ -101,7 +101,8 @@ elif name in ('curl', 'unzip'):
 ''')
         dispatcher.chmod(0o755)
         for name in ('uname', 'sudo', manager, 'rpm' if manager == 'dnf' else 'dpkg-query',
-                     'curl', 'unzip', 'zsh', 'starship', 'jq', 'zoxide', 'fzf', 'eza', 'fc-cache'):
+                     'curl', 'unzip', 'zsh', 'starship', 'jq', 'zoxide', 'fzf', 'eza',
+                     'rg', 'fdfind', 'batcat', 'fc-cache'):
             if name == 'jq' and not jq:
                 continue
             (self.bin / name).symlink_to(dispatcher)
@@ -153,9 +154,14 @@ with tempfile.TemporaryDirectory(prefix='dotfiles-safety-') as tmp:
 
     m = Machine(base / 'default-roundtrip', installed=PLUGINS)
     write(m.home / '.zshrc', '# 기존 셸 설정\n')
+    write(m.home / '.config/dotfiles/zsh/tools.zsh', '# 기존 도구 설정\n')
     m.run('install.sh')
+    assert not (m.home / '.config/dotfiles/zsh/atuin.zsh').exists()
+    assert not (m.home / '.config/dotfiles/zsh/mise.zsh').exists()
+    assert not m.log.exists()
     m.run('uninstall.sh')
     assert (m.home / '.zshrc').read_text() == '# 기존 셸 설정\n'
+    assert (m.home / '.config/dotfiles/zsh/tools.zsh').read_text() == '# 기존 도구 설정\n'
     before = snapshot(m.home)
     m.run('uninstall.sh')
     assert snapshot(m.home) == before

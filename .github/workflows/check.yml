@@ -42,6 +42,6 @@ jobs:
         run: scripts/check-agents-yaml.sh
       - name: 밀폐형 시험
         run: |
-          for t in test-agy-statusline test-codex-cost-hook test-codex-status-line test-install-safety test-windows-git test-yolo-wrapper; do
+          for t in test-agy-statusline test-codex-cost-hook test-codex-status-line test-install-safety test-latest-shell-tools test-windows-git test-yolo-wrapper; do
             echo "== $t"; bash "scripts/$t.sh"
           done

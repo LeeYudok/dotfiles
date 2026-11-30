@@ -81,21 +81,11 @@ bindkey '^[[A' history-beginning-search-backward
 bindkey '^[[B' history-beginning-search-forward
 
 # ── 툴 초기화 (없으면 조용히 건너뜀 — install.sh 1 단계가 설치) ──
+[[ ! -r "$HOME/.config/dotfiles/zsh/mise.zsh" ]] || source "$HOME/.config/dotfiles/zsh/mise.zsh"
 # Starship prompt (설정: ~/.config/starship.toml)
 command -v starship >/dev/null && eval "$(starship init zsh)"
 
-# zoxide (smarter cd) — `cd <keyword>` 로 점프. doctor 경고는 비대화형 false positive 라 끔
-if command -v zoxide >/dev/null; then
-  export _ZO_DOCTOR=0
-  eval "$(zoxide init zsh --cmd cd)"
-fi
-
-# fzf — Ctrl-R 히스토리 검색 / Ctrl-T 파일 / Alt-C 디렉터리
-if command -v fzf >/dev/null; then
-  source <(fzf --zsh)
-  export FZF_DEFAULT_OPTS="--height 40% --layout=reverse --border --info=inline"
-  command -v fd >/dev/null && export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
-fi
+[[ ! -r "$HOME/.config/dotfiles/zsh/tools.zsh" ]] || source "$HOME/.config/dotfiles/zsh/tools.zsh"
 
 # bun completions
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
