@@ -44,7 +44,7 @@
 | `codex/status-line.py` | 배치 안 함 | `check`/`apply`/`restore`. `~/.codex/config.toml` 의 `[tui]` `status_line` 키만 줄 단위로 편집. `install.sh`·`uninstall.sh` 가 호출 |
 | `codex/cost-hook.py` | `~/.codex/cost-hook.py` | Codex Stop 훅. rollout jsonl 의 `token_count` 를 API 단가로 환산해 `systemMessage` 로 출력. 단가표는 이 파일에 있다 |
 | `codex/hooks.py` | 배치 안 함 | `check`/`apply`/`restore`. `~/.codex/hooks.json` 의 `Stop` 에 비용 훅 항목 하나만 추가/제거 |
-| `agy/statusline-command.sh` | `~/.gemini/antigravity-cli/statusline-command.sh` | Antigravity CLI 상태 JSON(stdin) → 두 줄 출력. `jq` 필요. 한도는 남은 비율을 사용률로 바꿔 표시 |
+| `agy/statusline-command.sh` | `~/.gemini/antigravity-cli/statusline-command.sh` | Antigravity CLI 상태 JSON(stdin) → 두 줄 출력. `AGY_MODEL_NEON`으로 모델 배지 색상을 선택한다(기본 lime). `jq` 필요. 한도는 남은 비율을 사용률로 바꿔 표시 |
 | `agy/settings.py` | 배치 안 함 | `check`/`apply`/`restore`. `settings.json` 의 `statusLine` 키만 편집(`type`/`command`/`enabled` 만 맞추고 사용자 선택 키 보존). `install.sh`·`uninstall.sh` 가 호출 |
 | `scripts/test-agy-statusline.sh` | — | `agy/settings.py` 임시 `HOME` 왕복(멱등·키 보존·바이트 복원·거부)과 고정 payload 렌더 시험 |
 | `fonts/` | Windows에서 수동 설치 | 폐쇄망 PuTTY용 Nerd Font 두 종류와 라이선스·체크섬 |

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Antigravity CLI (agy) statusLine script — Modern HUD 2행 레이아웃 (TrueColor)
+# Antigravity CLI (agy) statusLine script — 네온 모델 배지를 포함한 TrueColor 두 줄 구성
 # stdin 으로 상태 JSON 을 받아 두 줄을 출력한다.
 #
 #   1행: ╭─ 경로  워크트리  │ @브랜치 *변경수 +앞섬 -뒤처짐 │  모델  > 생각중 │ ━━━━────── 42% (입력/창, 출력)
@@ -23,8 +23,13 @@ FG_WT=$'\033[38;2;187;154;247m'         # [wt] 워크트리 배지 (#bb9af7)
 FG_GIT_CLEAN=$'\033[38;2;158;206;106m'  # Git clean (#9ece6a)
 FG_GIT_DIRTY=$'\033[38;2;224;175;104m'  # Git dirty (#e0af68)
 FG_SYNC=$'\033[38;2;125;207;255m'       # ↑ahead ↓behind (#7dcfff)
-BG_MODEL=$'\033[48;2;31;45;61m'         # 모델 필 배경 (#1f2d3d)
-FG_MODEL=$'\033[1;38;2;42;195;222m'     # 모델 텍스트 (#2ac3de)
+# 모델명만 반전하며 지정하지 않았거나 지원하지 않는 색상은 네온 그린으로 표시한다.
+case ${AGY_MODEL_NEON:-lime} in
+  yellow) BG_MODEL=$'\033[48;2;204;255;0m';  FG_MODEL=$'\033[1;38;2;15;20;0m' ;;
+  cyan)   BG_MODEL=$'\033[48;2;0;255;225m';  FG_MODEL=$'\033[1;38;2;0;25;25m' ;;
+  pink)   BG_MODEL=$'\033[48;2;255;46;151m'; FG_MODEL=$'\033[1;38;2;255;255;255m' ;;
+  *)      BG_MODEL=$'\033[48;2;57;255;20m';  FG_MODEL=$'\033[1;38;2;10;20;10m' ;;
+esac
 FG_STATE=$'\033[38;2;255;158;100m'      # ▸ 에이전트 상태 (#ff9e64)
 FG_GEM=$'\033[1;38;2;122;162;247m'      # Gemini 한도 배지 (#7aa2f7)
 FG_TP=$'\033[1;38;2;187;154;247m'       # 3P 한도 배지 (#bb9af7)
@@ -99,7 +104,8 @@ left() {                                       # 초 → 2일3시간 / 1시간02
   else printf '%d초' "$s"; fi
 }
 ko_state() {
-  case "${1,,}" in
+  shopt -s nocasematch  # 명령 치환 안에서만 적용한다(macOS Bash 3.2 호환).
+  case "$1" in
     thinking)           printf '생각중' ;;
     planning)           printf '계획중' ;;
     working|busy)       printf '작업중' ;;
@@ -111,7 +117,8 @@ ko_state() {
   esac
 }
 ko_vim() {
-  case "${1^^}" in
+  shopt -s nocasematch  # 명령 치환 안에서만 적용한다(macOS Bash 3.2 호환).
+  case "$1" in
     NORMAL)  printf '일반' ;;
     INSERT)  printf '입력' ;;
     VISUAL)  printf '비주얼' ;;
