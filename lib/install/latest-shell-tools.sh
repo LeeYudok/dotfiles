@@ -13,7 +13,7 @@ resolve_starship_release() {
       *) return 1 ;;
     esac
   fi
-  starship="$(release_curl --max-time 8 https://api.github.com/repos/starship/starship/releases/latest |
+  starship="$(github_api_curl --max-time 8 https://api.github.com/repos/starship/starship/releases/latest |
     python3 -c '
 import json, re, sys
 

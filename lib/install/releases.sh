@@ -2,7 +2,16 @@
 # 릴리스 메타데이터와 배포 파일을 HTTPS로 가져와 SHA-256을 검증한다.
 
 release_curl() {
-  curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 4 "$@"
+  curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 4 --retry 2 --retry-delay 2 --retry-connrefused "$@"
+}
+
+github_api_curl() {
+  # 토큰이 있으면 표준입력(--config -)으로만 넘겨 프로세스 인자 노출을 피한다.
+  if [[ "${GITHUB_TOKEN:-}" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    printf 'header = "Authorization: Bearer %s"\n' "$GITHUB_TOKEN" | release_curl --config - "$@"
+  else
+    release_curl "$@"
+  fi
 }
 
 download_verified_archive() {
@@ -27,7 +36,7 @@ install_verified_release_bin() (
     [ -x "$target" ] && [ -f "$target" ]
     return
   fi
-  metadata="$(release_curl --max-time 12 "https://api.github.com/repos/$repo/releases/latest" |
+  metadata="$(github_api_curl --max-time 12 "https://api.github.com/repos/$repo/releases/latest" |
     python3 -c '
 import json
 import re
