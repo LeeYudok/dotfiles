@@ -12,16 +12,17 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 STUB_VERSION = "9.8.7"
-CASES = [
-    (b"\r", "codex --dangerously-bypass-approvals-and-sandbox"),
-    (b"\033[B\r", "opencode --auto"),
-    (b"\033[B\033[B\r", "pi --approve"),
-    (b"\033[B\033[B\033[B\r", "omp --auto-approve"),
-    (b"\033[A\033[A\r", "kilo --auto"),
-    (b"\033[A\r", "hermes --yolo"),
-    (b"q", ""),
-    (b"\033", ""),
+COMMANDS = [
+    "codex --dangerously-bypass-approvals-and-sandbox",
+    "opencode --auto", "pi --approve", "omp --auto-approve",
+    "kilo --auto", "hermes --yolo",
+    "claude --dangerously-skip-permissions",
+    "agy --dangerously-skip-permissions",
+    "codex-onprem --dangerously-bypass-approvals-and-sandbox",
+    "ollama",
 ]
+CASES = [(b"\033[B" * i + b"\r", command) for i, command in enumerate(COMMANDS)]
+CASES += [(b"\033[A\r", "ollama"), (b"q", ""), (b"\033", "")]
 
 
 def check(binary, env, keys, expected, cols, shown=(STUB_VERSION, "미등록"),
@@ -60,7 +61,7 @@ def check(binary, env, keys, expected, cols, shown=(STUB_VERSION, "미등록"),
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp) / "bin"
     folder.mkdir()
-    for _, command in CASES[:6]:
+    for command in COMMANDS:
         stub = folder / command.split()[0]
         stub.write_text(
             '#!/bin/sh\n'
@@ -71,7 +72,9 @@ with tempfile.TemporaryDirectory() as tmp:
     env = dict(HOME=tmp, PREFIX=tmp, PATH=f"{folder}:/bin:/usr/bin",
                TERM="xterm-256color", DOK3AX_LOGO="text", LANG="en_US.UTF-8")
     binary = ROOT / "bin/dok3ax"
-    check(binary, env, b"\r", "codex", 80, (STUB_VERSION, "dok3ax", "기본 설정", "▀"))
+    for keys, command in CASES[:len(COMMANDS)]:
+        check(binary, env, keys, command.split()[0], 80,
+              (STUB_VERSION, "dok3ax", "기본 설정", "▀", "Claude Code", "Antigravity", "Codex On-prem", "Ollama"))
     for term, mark in [("kitty", "_Ga=T"), ("iTerm.app", "1337;File=")]:
         check(binary, dict(env, TERM_PROGRAM=term, DOK3AX_LOGO="auto"), b"q", "", 80, (STUB_VERSION, mark))
     assert subprocess.run([binary, "1"], env=env, capture_output=True).returncode == 2
@@ -83,7 +86,9 @@ with tempfile.TemporaryDirectory() as tmp:
     for line in ("DO_NOT_TRACK=1", "KILO_TELEMETRY_LEVEL=off",
                  "PI_SKIP_VERSION_CHECK=1", "OPENCODE_DISABLE_AUTOUPDATE=1"):
         assert line in launched, line
-    check(binary, env, b"q", "", 40, (STUB_VERSION,))
+    check(binary, env, b"y\r", COMMANDS[0], 40, (STUB_VERSION, "y YOLO OFF"), ready="Esc")
+    check(binary, env, b"Y\r", "codex", 80, ("y YOLO ON",), ["--yolo"])
+    check(binary, env, b"y\033[A\r", "ollama", 80)
     check(binary, env, b"\033[B\r", "opencode --auto", 80,
           (STUB_VERSION, "unlisted", "Choose agent", "Released"), ["--lang=en","--yolo"], "Quit")
     check(binary, env, b"q", "", 80, (STUB_VERSION, "에이전트 선택"), ["--lang=ko"])

@@ -105,7 +105,7 @@ nodes:
   deploy_to: '~/.config/dotfiles/zsh/'
 - id: dok3ax
   type: bash-script
-  label: '에이전트 선택기'
+  label: 'AI CLI 10종 선택기. 기본 권한으로 시작하고 --yolo 또는 y 키로 승인 생략을 선택한다. Ollama는 승인 생략 옵션에서 제외'
   path: dok3ax/bin/dok3ax
   files: [dok3ax/assets/duk.svg, dok3ax/VERSION, dok3ax/tests/smoke.py]
   deploy_to: '~/.local/share/dotfiles/bin/dok3ax'
