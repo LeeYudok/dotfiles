@@ -114,6 +114,10 @@ macOS는 Homebrew로, Linux·WSL2의 x86_64·ARM64는 기존 명령이 없을 �
 
 `~/.claude/settings.json` 전체는 이 저장소에 두지 않는다 — permissions/hooks/model 등 머신별·보안 민감 설정 포함. statusline 스크립트와 해당 키 merge 만 관리.
 
+## Windows 터미널 글꼴
+
+인터넷이 없는 PC에서는 [fonts 폴더](fonts/)를 통째로 옮겨 글꼴을 수동 설치한다. PuTTY에서 한글을 쓰면 D2KodingLigature Nerd Font Mono를 선택한다.
+
 ## Windows (WSL2)
 
 Windows 에서는 **WSL2 안에서** 설치한다. Git Bash(Git for Windows)·MSYS2·Cygwin 은 지원하지 않는다 — zsh 와 패키지 매니저가 없어 zshrc·플러그인·`--purge` 역연산이 성립하지 않는다. 그 환경에서 `install.sh` 를 돌리면 0 단계에서 안내와 함께 중단하고 홈은 건드리지 않는다.
