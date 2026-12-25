@@ -15,6 +15,7 @@ if command -v dnf >/dev/null; then
   pm=dnf
   # 최소 이미지의 curl-minimal과 전체 curl은 서로 충돌한다.
   if rpm -q curl-minimal >/dev/null; then packages[2]=curl-minimal; fi
+  if rpm -q libcurl-minimal >/dev/null; then packages+=(libcurl-minimal); fi
 else
   pm=apt
   command -v apt-get >/dev/null || die 'apt 또는 dnf가 필요합니다.'
@@ -71,8 +72,14 @@ case ${1:-} in
       "${admin[@]}" "${apt[@]}" update
       "${admin[@]}" "${apt[@]}" --no-install-recommends --no-remove --no-upgrade -y install "${packages[@]}"
     else
-      "${admin[@]}" dnf --disablerepo='*' --repofrompath="bundle,file://$repo/pkgs" \
-        --enablerepo=bundle --setopt=bundle.gpgcheck=1 --setopt=install_weak_deps=False install -y "${packages[@]}"
+      missing=()
+      for pkg in "${packages[@]}"; do
+        rpm -q "$pkg" >/dev/null || missing+=("$pkg")
+      done
+      if (( ${#missing[@]} )); then
+        "${admin[@]}" dnf --disablerepo='*' --repofrompath="bundle,file://$repo/pkgs" \
+          --enablerepo=bundle --setopt=bundle.gpgcheck=1 --setopt=install_weak_deps=False install -y "${missing[@]}"
+      fi
     fi
     bash "$tmp/install.sh" --offline-config
     ;;
