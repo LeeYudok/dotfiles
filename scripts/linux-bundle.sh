@@ -13,6 +13,8 @@ repo="$tmp/offline"
 packages=(zsh jq curl unzip python3 git)
 if command -v dnf >/dev/null; then
   pm=dnf
+  # 최소 이미지의 curl-minimal과 전체 curl은 서로 충돌한다.
+  if rpm -q curl-minimal >/dev/null; then packages[2]=curl-minimal; fi
 else
   pm=apt
   command -v apt-get >/dev/null || die 'apt 또는 dnf가 필요합니다.'
@@ -32,6 +34,7 @@ case ${1:-} in
     "$repo/starship" --version
     git -C "$root" archive HEAD | tar -x -C "$tmp"
     echo "$platform-$pm" > "$repo/platform"
+    printf '%s\n' "${packages[@]}" > "$repo/packages"
     cd "$repo/pkgs"
     if [[ $pm == apt ]]; then
       mkdir partial
@@ -42,7 +45,7 @@ case ${1:-} in
       apt-ftparchive packages . > Packages
       test -s Packages
     else
-      dnf download --resolve --alldeps "${packages[@]}"
+      dnf download --setopt=install_weak_deps=False --resolve --alldeps "${packages[@]}"
       createrepo_c .
     fi
     tar -czf "$tmp.tar.gz" -C "$tmp" .
@@ -55,6 +58,7 @@ case ${1:-} in
     [[ $(sha256sum < "$archive") == "$3  -" ]] || die '번들 SHA-256 불일치'
     tar -xzf "$archive" -C "$tmp"
     [[ $(cat "$repo/platform") == "$platform-$pm" ]] || die '배포판, 버전 또는 CPU가 다릅니다.'
+    mapfile -t packages < "$repo/packages"
     "$repo/starship" --version
     [[ $1 == install ]] || exit 0
     admin=()

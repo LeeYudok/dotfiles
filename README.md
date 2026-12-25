@@ -119,14 +119,14 @@ macOS는 Homebrew로, Linux·WSL2의 x86_64·ARM64는 기존 명령이 없을 �
 
 ## 터미널 도구
 
-- `dok3ax`는 현재 폴더에서 Codex, OpenCode, Pi, omp, Kilo Code, Hermes Agent 중 설치된 도구를 실행한다. 설치 전에는 `./dok3ax/bin/dok3ax`로 실행한다. ↑↓로 이동하고 Enter로 실행하며 Esc 또는 q로 종료한다. `--lang=en`은 영어 메뉴다. 기본값은 각 CLI의 권한 설정을 따른다. **`--yolo`는 승인 절차를 생략하며 Codex에서는 샌드박스도 해제한다.** 신뢰하는 작업에서만 사용한다.
+- `dok3ax`는 현재 폴더에서 Codex, OpenCode, Pi, omp, Kilo Code, Hermes Agent 중 설치된 도구를 실행한다. 설치 전에는 `./dok3ax/bin/dok3ax`로 실행한다. ↑↓로 이동하고 Enter로 실행하며 Esc 또는 q로 종료한다. `--lang=en`은 영어 메뉴다. `dok3ax --version`으로 버전을 확인한다. 기본값은 각 CLI의 권한 설정을 따른다. **`--yolo`는 승인 절차를 생략하며 Codex에서는 샌드박스도 해제한다.** 신뢰하는 작업에서만 사용한다.
 - 큰 창에서 덕 도장을 표시한다. Kitty 계열과 iTerm2는 이미지를, 나머지는 블록 문자를 사용한다. `DOK3AX_LOGO=text`로 문자 표시를 강제하고 `DOK3AX_MOTION=off`로 애니메이션을 끈다.
 - PuTTY에서 아이콘이 깨지면 `DOTFILES_ASCII=1 zsh`로 기본 문자 프롬프트와 아이콘 없는 ls를 사용한다. `exit`로 돌아온다. TERM이 `putty`로 시작하면 자동 적용한다. `DOTFILES_ASCII=0 zsh`로 일반 모드를 강제한다. 경로·파일 이름과 다른 프로그램의 출력은 변환하지 않는다.
 - `./doctor.sh`는 네트워크 조회 없이 설치 버전과 경로, 배치 파일을 비교한다. 필수 도구나 설정 누락은 FAIL(종료 코드 1), 선택 도구 누락은 INFO, 사용자 수정은 DIFF로 표시한다. 진단기는 설정을 고치거나 패키지를 설치하지 않는다.
 
 ## 폐쇄망 Linux 반입
 
-대상과 배포판 ID·버전·CPU가 같은 온라인 Linux에서 저장소의 **현재 커밋**으로 만든다. 패키지 목록을 최신으로 갱신하고 Git, Bash, tar, curl, Python 3, sha256sum을 준비한다. apt 계열은 apt-utils와 Ubuntu의 universe 저장소, dnf 계열은 dnf-plugins-core와 createrepo_c가 필요하다.
+대상과 배포판 ID·버전·CPU가 같은 온라인 Linux에서 저장소의 **현재 커밋**으로 만든다. 패키지 목록을 최신으로 갱신하고 Git, Bash, tar, curl, Python 3, sha256sum을 준비한다. apt 계열은 apt-utils와 Ubuntu의 universe 저장소, dnf 계열은 dnf-plugins-core와 createrepo_c가 필요하다. 반입지는 준비 환경과 같은 curl 패키지 종류와 배포판 서명 키를 갖춰야 한다.
 
 ```bash
 scripts/linux-bundle.sh build ../dotfiles.tar.gz
@@ -415,7 +415,7 @@ API 환산 $1.23 · 이번 턴 +$0.04 · 입력 1.4M(캐시 90%) · 출력 11.3k
 
 ## 갱신 규칙
 
-PR·`main` push에서 식별자·문법 검사, AGENTS.yaml 검증과 밀폐형 시험을 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 검토하고 `scripts/check-identifiers.sh`와 `scripts/check-syntax.sh`를 실행한다(Git·bash·zsh·python3 필요). Ubuntu 네트워크 차단 설치, macOS Homebrew 설치, Windows 기존 Git 환경의 설치와 복원도 확인한다. 시험 목록은 [CI 설정](.github/workflows/check.yml)에서 확인한다. `AGENTS.yaml` 을 고쳤으면 `scripts/check-agents-yaml.sh`(PyYAML 필요)로 검증한다. 식별자 검사는 스테이징된 파일의 정해진 패턴만 확인하므로 직접 검토도 필요하다.
+PR·`main` push에서 식별자·문법 검사, AGENTS.yaml 검증과 밀폐형 시험을 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 검토하고 `scripts/check-identifiers.sh`와 `scripts/check-syntax.sh`를 실행한다(Git·bash·zsh·python3 필요). Ubuntu·Rocky Linux 네트워크 차단 설치, macOS Homebrew 설치, Windows 기존 Git 환경의 설치와 복원도 확인한다. 시험 목록은 [CI 설정](.github/workflows/check.yml)에서 확인한다. `AGENTS.yaml` 을 고쳤으면 `scripts/check-agents-yaml.sh`(PyYAML 필요)로 검증한다. 식별자 검사는 스테이징된 파일의 정해진 패턴만 확인하므로 직접 검토도 필요하다.
 
 설치한 `dok3-privacy-gate` 스킬로 공개 범위를 추가 점검할 수 있다. 커밋 전에는 스테이징된 파일을 확인한다. 푸시·PR 전에는 대상 브랜치를 기준으로 새로 공개되는 커밋의 파일과 메시지를 검사한다. 스킬의 자동 검사에는 Bun이 필요하다.
 

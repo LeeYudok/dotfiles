@@ -24,7 +24,7 @@ config() {
   elif cmp -s "$1" "$HOME/$2"; then printf 'OK   ~/%s\n' "$2"
   else printf 'DIFF ~/%s 저장소와 다름\n' "$2"; fi
 }
-for name in zsh starship jq python3 curl unzip; do
+for name in zsh starship dok3ax jq python3 curl unzip; do
   if [ "$name" = unzip ]; then
     if unzip -v >/dev/null 2>&1; then unzip -v | sed -n '1s/^/OK   /p'; else echo 'FAIL unzip'; bad=1; fi
   else tool FAIL "$name" "$name"; fi

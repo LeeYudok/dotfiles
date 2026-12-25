@@ -1,12 +1,14 @@
 #!/bin/bash
 set -eu
+version='1.0.0'
 lang=ko
 yolo=0
 for arg do
   case "$arg" in
+    --version) echo "dok3ax $version"; exit 0 ;;
     --yolo) yolo=1 ;;
     --lang=ko|--lang=en) lang=${arg#--lang=} ;;
-    *) echo 'usage: dok3ax [--lang=ko|en] [--yolo]' >&2; exit 2 ;;
+    *) echo 'usage: dok3ax [--version] [--lang=ko|en] [--yolo]' >&2; exit 2 ;;
   esac
 done
 if [[ $lang == en ]]; then
@@ -44,7 +46,6 @@ if (( ! yolo )); then
 fi
 released=('0.179.0 2026-12-18' '2.6.4 2026-12-18' '1.10.0 2026-12-12' '19.8.2 2026-12-18'
           '7.10.0 2026-12-19' '1.0.7 2026-12-18')
-version='1.0.0'
 contact='dok3ax'
 idx=0
 probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/dok3ax.XXXXXX")
