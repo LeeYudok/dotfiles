@@ -135,6 +135,11 @@ nodes:
   type: python-script
   label: 'check/apply/restore. settings.json 의 statusLine 키만(type/command/enabled) 편집'
   path: agy/settings.py
+- id: offline-fonts
+  type: config
+  label: '폐쇄망 Windows에서 수동 설치하는 PuTTY용 Nerd Fonts'
+  path: fonts/README.md
+  files: [fonts/D2Coding/OFL.txt, fonts/JetBrainsMono/OFL.txt, fonts/SHA256SUMS]
 - id: gitbash-bashrc
   type: config
   label: 'Git Bash 용 bashrc. UTF-8·core.quotepath(환경변수로만)·히스토리·alias'
@@ -279,6 +284,7 @@ edges:
 - {from: install, to: brew, rel: uses}
 - {from: install, to: dnf-apt, rel: uses}
 - {from: install, to: starship-installer, rel: downloads}
+- {from: offline-fonts, to: nerd-fonts, rel: sourced-from}
 - {from: install, to: nerd-fonts, rel: downloads, env: [DOTFILES_PROC_VERSION]}
 - {from: install, to: cli-tool-releases, rel: downloads}
 - {from: install, to: zsh-plugin-tarballs, rel: downloads}
