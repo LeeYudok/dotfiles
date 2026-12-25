@@ -25,3 +25,7 @@ __pycache__/
 
 # OS 산출물
 .DS_Store
+
+# 반입 번들은 커밋하지 않는다.
+/offline/
+/dotfiles.tar.gz

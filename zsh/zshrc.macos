@@ -83,7 +83,13 @@ bindkey '^[[B' history-beginning-search-forward
 # ── 툴 초기화 (없으면 조용히 건너뜀 — install.sh 1 단계가 설치) ──
 [[ ! -r "$HOME/.config/dotfiles/zsh/mise.zsh" ]] || source "$HOME/.config/dotfiles/zsh/mise.zsh"
 # Starship prompt (설정: ~/.config/starship.toml)
-command -v starship >/dev/null && eval "$(starship init zsh)"
+# PuTTY가 xterm을 광고할 때는 DOTFILES_ASCII=1로 선택한다.
+if [[ ${DOTFILES_ASCII:-auto} == 1 || ( ${DOTFILES_ASCII:-auto} == auto && $TERM == putty* ) ]]; then
+  PROMPT='%n@%m %~ > '
+  RPROMPT=''
+elif command -v starship >/dev/null; then
+  eval "$(starship init zsh)"
+fi
 
 [[ ! -r "$HOME/.config/dotfiles/zsh/tools.zsh" ]] || source "$HOME/.config/dotfiles/zsh/tools.zsh"
 
@@ -94,7 +100,9 @@ command -v starship >/dev/null && eval "$(starship init zsh)"
 alias cafein="caffeinate -di"
 
 # Modern CLI replacements
-if command -v eza >/dev/null; then
+if [[ ${DOTFILES_ASCII:-auto} == 1 || ( ${DOTFILES_ASCII:-auto} == auto && $TERM == putty* ) ]]; then
+  alias ls='ls' ll='ls -l' la='ls -la'
+elif command -v eza >/dev/null; then
   alias ls="eza --icons --group-directories-first"
   alias ll="eza -l --icons --git --sort=modified"
   alias la="eza -la --icons --git --group-directories-first"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # install.sh 에서 읽는다. 온라인 안정판 조회와 수동 동의 후 설치를 맡는다.
 
-resolve_latest_shell_tools() {
-  local target="" starship zsh upstream
+resolve_starship_release() {
+  local target="" starship
   if [ "$OS" != Darwin ]; then
     case "$(uname -m)" in
       x86_64|amd64) target=x86_64-unknown-linux-musl ;;
@@ -31,6 +31,12 @@ else:
         raise ValueError("no verified digest")
     print(tag[1:], f"https://github.com/starship/starship/releases/download/{tag}/{name}", digest[7:])
 ' "$target" 2>/dev/null)" || return 1
+  read -r STARSHIP_VERSION STARSHIP_URL STARSHIP_SHA <<< "$starship"
+}
+
+resolve_latest_shell_tools() {
+  local zsh upstream
+  resolve_starship_release || return 1
   upstream="$(release_curl --max-time 8 https://zsh.sourceforge.io/Arc/source.html |
     python3 -c '
 import re, sys
@@ -54,7 +60,6 @@ if source["url"] != url or not re.fullmatch(r"[0-9a-f]{64}", source["checksum"])
     raise ValueError("unexpected source archive metadata")
 print(version, url, source["checksum"])
 ' "$upstream" 2>/dev/null)" || return 1
-  read -r STARSHIP_VERSION STARSHIP_URL STARSHIP_SHA <<< "$starship"
   read -r ZSH_VERSION_LATEST ZSH_URL ZSH_SHA <<< "$zsh"
 }
 

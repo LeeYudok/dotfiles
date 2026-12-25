@@ -82,7 +82,7 @@ cd dotfiles && ./install.sh
 | 2 | starship.toml · eza 테마 | `starship/starship.toml` → `~/.config/starship.toml`, `eza/theme.yml` → `~/.config/eza/theme.yml`(v3 전용 eza 아이콘을 v2·v3 공통 글리프로 덮어씀) |
 | 2.5 | Nerd Fonts | GitHub 최신 릴리스에서 `JetBrainsMono`, `D2Coding` zip 을 받아 `.ttf`/`.otf` 를 폰트 디렉터리(macOS `~/Library/Fonts`, Linux `~/.local/share/fonts` + `fc-cache`)에 설치. 폰트별 `.nerd-font-<name>-installed` 마커 파일로 재설치 방지. **WSL 에서는 건너뛰고 안내만** 한다 — [Windows (WSL2)](#windows-wsl2) 참고. |
 | 3 | zshrc | OS에 맞는 `zsh/zshrc.*`를 `~/.zshrc`에, 공통·선택 도구 설정을 `~/.config/dotfiles/zsh/`에 배치한다. 머신별 alias와 함수는 `~/.zshrc.local`에 둔다. |
-| 3.5 | yolo 래퍼 | `yolo/wrapper.sh` → `~/.local/share/dotfiles/bin/claude`·`agy` (+x). 지금 PATH 에 있는 명령만 배치한다 — 없는 명령의 래퍼가 있으면 `command -v` 가 설치된 것으로 판단한다. 명령을 나중에 설치했으면 다시 실행한다. 동작은 [zsh](#zsh-zshrcmacos--zshrclinux) 절. |
+| 3.5 | dok3ax와 yolo 래퍼 | `dok3ax`를 사용자용 실행 경로에 배치한다. `yolo/wrapper.sh` → `~/.local/share/dotfiles/bin/claude`·`agy` (+x). 지금 PATH 에 있는 명령만 배치한다 — 없는 명령의 래퍼가 있으면 `command -v` 가 설치된 것으로 판단한다. 명령을 나중에 설치했으면 다시 실행한다. 동작은 [zsh](#zsh-zshrcmacos--zshrclinux) 절. |
 | 4 | Claude statusline | `claude/statusline-command.sh` → `~/.claude/statusline-command.sh` (+x). 스크립트 런타임에 `jq` 필요 — 없으면 경고만. 이어서 **python3** 로 `~/.claude/settings.json` 의 `statusLine` 키만 merge (다른 키 불변, 파일 없으면 생성). 같은 디렉터리의 임시 파일에 쓰고 `os.replace` 로 교체하므로 중단돼도 원본이 깨지지 않고, 기존 파일 mode 를 보존한다. |
 | 5 | Codex status line | Codex 를 쓰는 머신(`codex` 명령 또는 `~/.codex` 존재)에서만. `codex/status-line.py apply` 로 `~/.codex/config.toml` 의 `[tui]` `status_line` 키만 merge (다른 테이블·키·주석 불변, 파일 없으면 생성). 비용 훅 `codex/cost-hook.py` 를 `~/.codex/cost-hook.py` 로 배치하고 `codex/hooks.py apply` 로 `~/.codex/hooks.json` 의 `Stop` 에 그 항목 하나만 추가한다(다른 훅 불변). 원자적 쓰기와 mode 보존은 4 단계와 같다. `hooks.json` 이 깨진 JSON 이면 0 단계에서 중단. |
 | 6 | Antigravity statusline | Antigravity CLI 를 쓰는 머신(`agy` 명령 또는 `~/.gemini/antigravity-cli` 존재)에서만. `agy/statusline-command.sh` → `~/.gemini/antigravity-cli/statusline-command.sh` (+x) 배치 후 `agy/settings.py apply` 로 `settings.json` 의 `statusLine` 키만 merge (다른 키 불변, 사용자가 둔 `padding`·`stack_with_default` 도 유지). 원자적 쓰기와 mode 보존은 4 단계와 같다. |
@@ -116,6 +116,32 @@ macOS는 Homebrew로, Linux·WSL2의 x86_64·ARM64는 기존 명령이 없을 �
 최초 실행 시 덮어쓸 파일의 원본과 설치 기록을 `~/.config/dotfiles/backup/` 에 남긴다(`<name>.orig` / `<name>.absent`, `brew-installed.txt`·`pkg-installed.txt`·`bin-installed.txt`, `settings.json.orig`, `codex-config.toml.orig`, `codex-hooks.json.absent`/`.present`, `agy-settings.json.orig`/`.absent`). 재실행해도 이 기록은 갱신하지 않으므로 몇 번을 돌려도 "설치 전 원본"이 보존된다. Nerd Font 는 설치한 파일명을 `.nerd-font-<name>-files.txt` manifest 로 남긴다.
 
 `~/.claude/settings.json` 전체는 이 저장소에 두지 않는다 — permissions/hooks/model 등 머신별·보안 민감 설정 포함. statusline 스크립트와 해당 키 merge 만 관리.
+
+## 터미널 도구
+
+- `dok3ax`는 현재 폴더에서 Codex, OpenCode, Pi, omp, Kilo Code, Hermes Agent 중 설치된 도구를 실행한다. 설치 전에는 `./dok3ax/bin/dok3ax`로 실행한다. ↑↓로 이동하고 Enter로 실행하며 Esc 또는 q로 종료한다. `--lang=en`은 영어 메뉴다. `dok3ax --version`으로 버전을 확인한다. 기본값은 각 CLI의 권한 설정을 따른다. **`--yolo`는 승인 절차를 생략하며 Codex에서는 샌드박스도 해제한다.** 신뢰하는 작업에서만 사용한다.
+- 큰 창에서 덕 도장을 표시한다. Kitty 계열과 iTerm2는 이미지를, 나머지는 블록 문자를 사용한다. `DOK3AX_LOGO=text`로 문자 표시를 강제하고 `DOK3AX_MOTION=off`로 애니메이션을 끈다.
+- PuTTY에서 아이콘이 깨지면 `DOTFILES_ASCII=1 zsh`로 기본 문자 프롬프트와 아이콘 없는 ls를 사용한다. `exit`로 돌아온다. TERM이 `putty`로 시작하면 자동 적용한다. `DOTFILES_ASCII=0 zsh`로 일반 모드를 강제한다. 경로·파일 이름과 다른 프로그램의 출력은 변환하지 않는다.
+- `./doctor.sh`는 네트워크 조회 없이 설치 버전과 경로, 배치 파일을 비교한다. 필수 도구나 설정 누락은 FAIL(종료 코드 1), 선택 도구 누락은 INFO, 사용자 수정은 DIFF로 표시한다. 진단기는 설정을 고치거나 패키지를 설치하지 않는다.
+
+## 폐쇄망 Linux 반입
+
+대상과 배포판 ID·버전·CPU가 같은 온라인 Linux에서 저장소의 **현재 커밋**으로 만든다. 패키지 목록을 최신으로 갱신하고 Git, Bash, tar, curl, Python 3, sha256sum을 준비한다. apt 계열은 apt-utils와 Ubuntu의 universe 저장소, dnf 계열은 dnf-plugins-core와 createrepo_c가 필요하다. 반입지는 준비 환경과 같은 curl 패키지 종류와 배포판 서명 키를 갖춰야 한다.
+
+```bash
+scripts/linux-bundle.sh build ../dotfiles.tar.gz
+```
+
+번들과 이 저장소의 `scripts/linux-bundle.sh`를 반입한다. 출력된 SHA-256은 별도 신뢰 경로로 전달한다. 반입지에서는 일반 사용자로 다음을 실행한다. 압축을 푸는 임시 디렉터리에서 실행 권한이 필요하다.
+
+```bash
+bash linux-bundle.sh verify dotfiles.tar.gz '<SHA-256>'
+bash linux-bundle.sh install dotfiles.tar.gz '<SHA-256>'
+```
+
+시스템 패키지는 root 또는 `sudo -n`으로 로컬 저장소에서 설치한다. 홈 설정은 호출한 사용자의 홈에 적용한다. zsh·jq·curl·unzip·Python 3·Git과 의존성을 포함한다. apt는 zsh 플러그인 두 개와 rg·fd·bat·fzf도 포함한다. Starship은 공식 체크섬을 검증해 함께 담고, 없는 경우 사용자 경로에 배치한다. 설치 중 외부 릴리스 조회·폰트 다운로드·스킬 복제는 생략한다. 글꼴은 접속 PC에 설치한다.
+
+필수 도구가 이미 있는 Linux는 저장소에서 `./install.sh --offline-config`만 실행해도 된다. 홈 설정과 반입한 사용자용 Starship은 같은 커밋의 `./uninstall.sh`로 복원한다. 로컬 저장소로 설치한 **시스템 패키지는 유지**하며 해당 OS의 패키지 관리자로 관리한다.
 
 ## Windows 터미널 글꼴
 
@@ -389,7 +415,7 @@ API 환산 $1.23 · 이번 턴 +$0.04 · 입력 1.4M(캐시 90%) · 출력 11.3k
 
 ## 갱신 규칙
 
-PR·`main` push에서 식별자·문법 검사, AGENTS.yaml 검증과 밀폐형 시험을 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 검토하고 `scripts/check-identifiers.sh`와 `scripts/check-syntax.sh`를 실행한다(Git·bash·zsh·python3 필요). 시험 목록은 [CI 설정](.github/workflows/check.yml)에서 확인한다. `AGENTS.yaml` 을 고쳤으면 `scripts/check-agents-yaml.sh`(PyYAML 필요)로 검증한다. 식별자 검사는 스테이징된 파일의 정해진 패턴만 확인하므로 직접 검토도 필요하다.
+PR·`main` push에서 식별자·문법 검사, AGENTS.yaml 검증과 밀폐형 시험을 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 검토하고 `scripts/check-identifiers.sh`와 `scripts/check-syntax.sh`를 실행한다(Git·bash·zsh·python3 필요). Ubuntu·Rocky Linux 네트워크 차단 설치, macOS Homebrew 설치, Windows 기존 Git 환경의 설치와 복원도 확인한다. 시험 목록은 [CI 설정](.github/workflows/check.yml)에서 확인한다. `AGENTS.yaml` 을 고쳤으면 `scripts/check-agents-yaml.sh`(PyYAML 필요)로 검증한다. 식별자 검사는 스테이징된 파일의 정해진 패턴만 확인하므로 직접 검토도 필요하다.
 
 설치한 `dok3-privacy-gate` 스킬로 공개 범위를 추가 점검할 수 있다. 커밋 전에는 스테이징된 파일을 확인한다. 푸시·PR 전에는 대상 브랜치를 기준으로 새로 공개되는 커밋의 파일과 메시지를 검사한다. 스킬의 자동 검사에는 Bun이 필요하다.
 

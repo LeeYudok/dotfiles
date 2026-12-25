@@ -45,3 +45,103 @@ jobs:
           for t in test-agy-statusline test-codex-cost-hook test-codex-status-line test-install-safety test-latest-shell-tools test-windows-git test-yolo-wrapper; do
             echo "== $t"; bash "scripts/$t.sh"
           done
+      - name: 선택기·PuTTY·진단기
+        run: |
+          python3 dok3ax/tests/smoke.py
+          scripts/test-terminal.sh
+
+  linux:
+    name: ${{ matrix.image }} 반입 번들과 네트워크 차단 설치
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:24.04', 'rocky-test:9']
+    env:
+      IMAGE: ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Rocky 기본 이미지에 압축 도구 준비
+        if: matrix.image == 'rocky-test:9'
+        run: |
+          docker build -t "$IMAGE" - <<'EOF'
+          FROM rockylinux/rockylinux:9
+          RUN dnf -y install tar gzip && dnf clean all
+          EOF
+      - name: 온라인 준비
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/out" "$IMAGE" bash -ec '
+            if command -v dnf >/dev/null; then
+              dnf install -y dnf-plugins-core createrepo_c python3 git ca-certificates
+            else
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq apt-utils python3 curl git ca-certificates
+            fi
+            git config --global --add safe.directory /src
+            /src/scripts/linux-bundle.sh build /out/bundle.tar.gz
+          '
+      - name: 네트워크 없이 설치·재설치·복원
+        run: |
+          docker run --rm --network none -v "$PWD:/src:ro" -v "$RUNNER_TEMP/bundle.tar.gz:/bundle:ro" "$IMAGE" bash -ec '
+            cd /src
+            export HOME=/tmp/test-home DEBIAN_FRONTEND=noninteractive
+            sha=$(sha256sum /bundle | cut -d" " -f1)
+            if scripts/linux-bundle.sh verify /bundle "$(printf "%064d" 0)"; then exit 1; fi
+            test ! -e "$HOME"
+            for n in 1 2; do scripts/linux-bundle.sh install /bundle "$sha"; done
+            ./doctor.sh
+            ./uninstall.sh
+            test ! -e "$HOME/.zshrc"
+            test ! -e "$HOME/.local/share/dotfiles/bin/starship"
+          '
+
+  macos:
+    name: macOS Homebrew 설치와 복원
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 임시 홈에 설치·재설치·복원
+        env:
+          DOTFILES_SKIP_SKILLS: '1'
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          export HOME="$(mktemp -d)"
+          mkdir -p "$HOME/Library/Fonts"
+          touch "$HOME/Library/Fonts"/.nerd-font-{D2Coding,JetBrainsMono}-installed
+          echo '# original' > "$HOME/.zshrc"
+          ./install.sh --no-latest-shell-tools
+          ./install.sh --no-latest-shell-tools
+          ./doctor.sh
+          ./uninstall.sh
+          grep -Fx '# original' "$HOME/.zshrc"
+          test ! -e "$HOME/.local/share/dotfiles/bin/dok3ax"
+
+  windows:
+    name: Windows PowerShell 5.1 Git Bash 설치와 복원
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 기존 Git for Windows로 설치·재설치·복원
+        shell: powershell
+        run: |
+          $env:HOME = Join-Path $env:RUNNER_TEMP 'dotfiles-home'
+          New-Item -ItemType Directory -Path $env:HOME | Out-Null
+          $rc = Join-Path $env:HOME '.bashrc'
+          Set-Content -Encoding Ascii $rc '# original'
+          $before = (Get-FileHash $rc).Hash
+          foreach ($n in 1,2) {
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/install-git.ps1
+            if ($LASTEXITCODE -or (Get-FileHash $rc).Hash -ne (Get-FileHash gitbash/bashrc).Hash) { throw 'install failed' }
+          }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/uninstall-git.ps1
+          if ($LASTEXITCODE -or (Get-FileHash $rc).Hash -ne $before) { throw 'restore failed' }
