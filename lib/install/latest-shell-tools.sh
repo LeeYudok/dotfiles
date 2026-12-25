@@ -1,6 +1,25 @@
 #!/usr/bin/env bash
 # install.sh 에서 읽는다. 온라인 안정판 조회와 수동 동의 후 설치를 맡는다.
 
+resolve_starship_release_web() {
+  local target="$1" eff tag name url sha
+  eff="$(release_curl --max-time 8 -o /dev/null -w '%{url_effective}' https://github.com/starship/starship/releases/latest)" || return 1
+  if [[ "$eff" =~ ^https://github\.com/starship/starship/releases/tag/(v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+    tag="${BASH_REMATCH[1]}"
+  else
+    return 1
+  fi
+  if [ -z "$target" ]; then
+    printf '%s - -\n' "${tag#v}"
+  else
+    name="starship-${target}.tar.gz"
+    url="https://github.com/starship/starship/releases/download/${tag}/${name}"
+    sha="$(release_curl --max-time 8 "${url}.sha256" | tr -d '[:space:]')" || return 1
+    [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || return 1
+    printf '%s %s %s\n' "${tag#v}" "$url" "$sha"
+  fi
+}
+
 resolve_starship_release() {
   local target="" starship
   if [ "$OS" != Darwin ]; then
@@ -30,7 +49,7 @@ else:
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise ValueError("no verified digest")
     print(tag[1:], f"https://github.com/starship/starship/releases/download/{tag}/{name}", digest[7:])
-' "$target" 2>/dev/null)" || return 1
+' "$target" 2>/dev/null)" || starship="$(resolve_starship_release_web "$target")" || return 1
   read -r STARSHIP_VERSION STARSHIP_URL STARSHIP_SHA <<< "$starship"
 }
 
