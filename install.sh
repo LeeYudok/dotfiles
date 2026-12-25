@@ -7,6 +7,7 @@
 #   ./install.sh --no-latest-shell-tools   # 최신판 조회·질문 생략
 #   ./install.sh --with-atuin --with-mise   # 선택 도구 설치 (각각 지정 가능)
 #
+#   ./install.sh --offline-config   # 반입 패키지 설치 후 네트워크 없이 설정만 배치
 # 동작 (섹션 번호 = 아래 주석 번호 = README 단계 표):
 #   0.   의존성·설정 사전 검사 — 누락·잘못된 설정은 홈 변경 전에 종료. Claude JSON은 객체만 허용. Git Bash/MSYS/Cygwin 미지원
 #   1.   zsh / starship / 플러그인 / jq 설치 (없을 때만; macOS 는 eza·bat·zoxide 포함)
@@ -21,7 +22,7 @@
 #        WSL 에서는 건너뛰고 안내만 — 글리프는 Windows 쪽 터미널이 그리므로 폰트도 Windows 에 설치해야 한다
 #   3.   OS 에 맞는 zshrc 배치 (~/.zshrc). 머신별 alias/함수는 ~/.zshrc.local (미추적, 이 스크립트가 만들지 않음)
 #        공통·선택 도구의 초기화 파일은 ~/.config/dotfiles/zsh/ 에 배치한다.
-#   3.5. yolo 래퍼 배치 (~/.local/share/dotfiles/bin/claude·agy) — `--yolo` 를 `--dangerously-skip-permissions` 로 바꿔 실행.
+#   3.5. dok3ax 에이전트 선택기와 yolo 래퍼 배치 (~/.local/share/dotfiles/bin/claude·agy) — `--yolo` 를 `--dangerously-skip-permissions` 로 바꿔 실행.
 #        PATH 에 있는 명령만. zshrc 가 이 디렉터리를 PATH 맨 앞에 둔다
 #   4.   Claude Code statusline 스크립트 배치 (~/.claude/statusline-command.sh)
 #        + settings.json 의 statusLine 키만 merge (python3, 원자적 쓰기)
@@ -57,6 +58,7 @@ OS="$(uname -s)"
 info() { printf '\033[1;34m[install]\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31m[install] 오류:\033[0m %s\n' "$*" >&2; exit 1; }
 
+offline=0
 latest_mode=ask
 with_atuin=0
 with_mise=0
@@ -65,9 +67,10 @@ for arg in "$@"; do
     --latest-shell-tools|--no-latest-shell-tools)
       [ "$latest_mode" = ask ] || die "최신판 설치 옵션은 하나만 지정하라."
       if [ "$arg" = --latest-shell-tools ]; then latest_mode=yes; else latest_mode=no; fi ;;
+    --offline-config) offline=1 ;;
     --with-atuin) with_atuin=1 ;;
     --with-mise) with_mise=1 ;;
-    -h|--help) sed -n '4,8p' "$0"; exit 0 ;;
+    -h|--help) sed -n '4,10p' "$0"; exit 0 ;;
     *) die "알 수 없는 옵션: $arg (./install.sh --help)" ;;
   esac
 done
@@ -78,6 +81,16 @@ case "$OS" in
   MINGW*|MSYS*|CYGWIN*)
     die "Git Bash/MSYS/Cygwin 은 지원하지 않음 (zsh·패키지 매니저 없음) — WSL2 를 설치(wsl --install)하고 그 안에서 실행. WSL2 를 쓸 수 없는 폐쇄망은 windows\\install-git.cmd 로 Git Bash 환경만 구성 (홈 파일은 변경하지 않았음)" ;;
 esac
+if [ "$offline" = 1 ]; then
+  [ "$OS" = Linux ] && [ "$latest_mode" != yes ] && [ "$with_atuin$with_mise" = 00 ] || die "오프라인 설정은 Linux 기본 설치에서만 지원한다."
+  latest_mode=no
+  DOTFILES_SKIP_SKILLS=1
+  export PATH="$HOME/.local/bin:$PATH"
+  if ! command -v starship >/dev/null; then
+    [ -x offline/starship ] && offline/starship --version >/dev/null || die "반입 Starship 누락 또는 실행 불가"
+  fi
+  for cmd in zsh jq; do command -v "$cmd" >/dev/null || die "반입 패키지 누락: $cmd"; done
+fi
 missing=()
 for cmd in curl unzip python3; do command -v "$cmd" >/dev/null || missing+=("$cmd"); done
 if [ "$OS" = "Darwin" ]; then
@@ -184,7 +197,12 @@ fi
 if [ "$OS" != Darwin ] && [ -x "$HOME/.local/share/dotfiles/shell-tools/current/bin/zsh" ]; then
   export PATH="$HOME/.local/share/dotfiles/shell-tools/current/bin:$PATH"
 fi
-install_base_packages
+if [ "$offline" = 0 ]; then
+  install_base_packages
+elif ! command -v starship >/dev/null; then
+  deploy_file offline/starship "$HOME/.local/share/dotfiles/bin/starship" offline-starship
+  chmod +x "$HOME/.local/share/dotfiles/bin/starship"
+fi
 for extra in mise atuin; do
   case "$extra" in
     atuin) [ "$with_atuin" = 1 ] || continue ;;
@@ -225,7 +243,9 @@ install_nerd_font() {
   rm -rf "$tmp"
   [ "$ok" = 1 ] || info "경고: Nerd Font $name 다운로드/압축해제 실패 — 건너뜀 (네트워크·GitHub 릴리스 확인 후 재실행)"
 }
-if is_wsl; then
+if [ "$offline" = 1 ]; then
+  info "오프라인 설정 — 글꼴은 터미널 PC에서 fonts/ 안내에 따라 설치"
+elif is_wsl; then
   # 글리프를 그리는 것은 Windows 쪽 터미널이다. WSL 안에 설치해도 효과가 없고, Windows 사용자 프로필은 $HOME 밖이라 자동 설치하지 않는다.
   info "WSL 감지 — Nerd Font 설치 건너뜀. Windows 에 JetBrainsMono Nerd Font(또는 D2Coding Nerd Font)를 설치하고 터미널 프로필의 글꼴로 지정 (README 'Windows (WSL2)' 절)"
 else
@@ -265,6 +285,8 @@ path_without() {        # path_without <디렉터리> — PATH 에서 그 디렉
   for d in $PATH; do [ "$d" = "$1" ] || out="${out:+$out:}$d"; done
   printf '%s' "$out"
 }
+deploy_file dok3ax/bin/dok3ax "$YOLO_BIN/dok3ax" dok3ax
+chmod +x "$YOLO_BIN/dok3ax"
 for name in claude agy; do
   if [ -e "$YOLO_BIN/$name" ] || (PATH="$(path_without "$YOLO_BIN")"; command -v "$name" >/dev/null); then
     deploy_file yolo/wrapper.sh "$YOLO_BIN/$name" "yolo-$name"

@@ -251,7 +251,7 @@ with tempfile.TemporaryDirectory(prefix='dotfiles-safety-') as tmp:
     assert not (yolo_bin / 'agy').exists()
     m.env['PATH'] = str(yolo_bin) + ':' + str(m.bin)
     m.run('install.sh')
-    assert sorted(p.name for p in yolo_bin.iterdir()) == ['claude']
+    assert sorted(p.name for p in yolo_bin.iterdir()) == ['claude', 'dok3ax']
     assert not (m.home / '.gemini').exists()
     m.run('uninstall.sh')
     assert not (m.home / '.local/share/dotfiles').exists()

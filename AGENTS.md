@@ -25,7 +25,11 @@
 
 | 경로 | 배치 위치 | 역할 |
 |---|---|---|
-| `install.sh` | — | 부트스트랩. 의존성 검사 → 패키지(sudo 불가 시 플러그인은 태그 tarball 폴백) → starship.toml → Nerd Fonts → zshrc → yolo 래퍼 → statusline + `statusLine` 키 merge → Codex `status_line` 키 merge + 비용 훅 → Antigravity statusline + `statusLine` 키 merge → 에이전트 스킬 → chsh 안내 |
+| `dok3ax/bin/dok3ax` | `~/.local/share/dotfiles/bin/dok3ax` | 3.5 단계 에이전트 선택기. 덕 도장은 `dok3ax/assets/duk.svg`에서 렌더링한다. `DOK3AX_LOGO=text`, `DOK3AX_MOTION=off` 지원 |
+| `doctor.sh` | — | 설치 버전과 설정 차이를 읽기 전용으로 검사 |
+| `scripts/linux-bundle.sh` | — | Linux 패키지와 현재 커밋 반입. SHA-256 및 플랫폼 확인 후 `--offline-config`로 배치 |
+| `scripts/test-terminal.sh`, `dok3ax/tests/smoke.py` | — | `DOTFILES_ASCII` 선택과 진단기, 가상 터미널에서 선택기 검증 |
+| `install.sh` | — | 부트스트랩. 의존성 검사 → 패키지(sudo 불가 시 플러그인은 태그 tarball 폴백) → starship.toml → Nerd Fonts → zshrc → dok3ax·yolo 래퍼 → statusline + `statusLine` 키 merge → Codex `status_line` 키 merge + 비용 훅 → Antigravity statusline + `statusLine` 키 merge → 에이전트 스킬 → chsh 안내 |
 | `lib/install/latest-shell-tools.sh` | — | Starship·zsh 최신 안정판 조회와 설치. Homebrew 또는 검증된 Linux 사용자용 번들을 사용한다 |
 | `lib/install/packages.sh`, `lib/install/releases.sh` | — | 기본 패키지·선택 CLI 설치와 릴리스 검증 |
 | `scripts/test-latest-shell-tools.sh` | — | 최신판 질문·오프라인, Linux 번들, 개발 도구·셸 연동·purge 모의 시험 |
@@ -89,6 +93,7 @@
 
 - **멱등**: `install.sh`·`uninstall.sh`는 같은 입력으로 재실행해도 결과가 같아야 한다. 기본 설치는 누락된 패키지만 설치한다. 최신판 설치는 사용자 동의를 받은 두 도구에 적용한다. 파일은 내용이 다를 때만 덮어쓴다.
 - **설치 전 버전 확인**: 설치 전에 각 도구의 공식 배포처에서 사전 릴리스를 포함한 최신 버전과 최신 안정판을 각각 확인하고 현재 설치된 버전과 비교한다. 조회할 수 없으면 확인하지 못한 항목을 사용자에게 알린다.
+- **폐쇄망 Linux**: 오프라인 설정에서는 패키지·글꼴·스킬 다운로드를 생략한다. OS 패키지는 관리자 소관이며 사용자용 Starship만 배치 기록에 따라 복원한다. CI는 Ubuntu 네트워크 차단 설치와 macOS·Windows 설치 복원을 검사한다.
 - **폐쇄망 글꼴**: `fonts/`를 갱신할 때는 공식 배포본과 대조하고 글꼴별 라이선스를 보존한다. 버전과 파일 목록을 갱신한 뒤 `(cd fonts && shasum -a 256 -c SHA256SUMS)`로 확인한다.
 - **최신 셸 도구**: 릴리스 정보를 조회할 수 있는 대화형 설치에서만 Starship·zsh 최신판을 묻는다. Linux에서는 검증한 두 도구를 사용자 홈에 설치하고 둘 다 실행되는 것을 확인한 뒤 활성화한다. `--purge`는 소유 마커가 있는 번들만 지운다.
 - **검색·선택 도구**: 기본 설치에 `rg`·`fd`·`bat`을 포함한다. Atuin·mise 설치와 초기화는 각각 명시 플래그로 켠다. Atuin은 로컬 기록만 설정하며 제거 시 사용자 기록을 보존한다.
@@ -117,6 +122,9 @@ PR·main push에서는 식별자·문법 검사, AGENTS.yaml 검증과 밀폐형
 공개 커밋·푸시·PR 전에는 설치된 `dok3-privacy-gate`도 적용한다. 커밋 전에는 스테이징된 파일을 확인하고, 푸시·PR 전에는 새로 공개되는 커밋의 파일과 메시지를 확인한다. 검출 결과는 유형과 위치만 기록한다. 이 저장소의 공개 범위 규칙을 우선한다.
 
 ```bash
+scripts/test-terminal.sh
+python3 dok3ax/tests/smoke.py
+
 # 문법 — bash·zsh는 파일마다 검사, Python은 컴파일 검사
 scripts/check-syntax.sh
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # dotfiles uninstall — install.sh 가 적용한 것을 되돌려 설치 전 zsh 상태로 복원
+# dok3ax와 오프라인 사용자용 Starship을 복원한다. 반입 OS 패키지는 보존한다.
 #
 # 사용법:
 #   ./uninstall.sh            # 배치 파일 복원/제거 + statusLine(Claude·Antigravity)·Codex status_line 키 복원 + Nerd Font 제거
@@ -53,6 +54,8 @@ for name in tools atuin mise; do
   restore_file "$HOME/.config/dotfiles/zsh/$name.zsh" "zsh-$name.zsh"
 done
 rmdir "$HOME/.config/dotfiles/zsh" 2>/dev/null || true
+restore_file "$HOME/.local/share/dotfiles/bin/starship" offline-starship
+restore_file "$HOME/.local/share/dotfiles/bin/dok3ax" dok3ax
 for name in claude agy; do
   restore_file "$HOME/.local/share/dotfiles/bin/$name" "yolo-$name"
 done

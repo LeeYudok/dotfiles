@@ -4,11 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for file in *.sh lib/install/*.sh scripts/*.sh claude/*.sh agy/*.sh yolo/*.sh gitbash/bashrc gitbash/bash_profile; do
+for file in dok3ax/bin/dok3ax *.sh lib/install/*.sh scripts/*.sh claude/*.sh agy/*.sh yolo/*.sh gitbash/bashrc gitbash/bash_profile; do
   bash -n "$file"
 done
 for file in zsh/zshrc.* zsh/rc.d/*.zsh; do
   zsh -n "$file"
 done
-python3 -m py_compile codex/*.py agy/*.py
+python3 -m py_compile dok3ax/tests/smoke.py codex/*.py agy/*.py
 echo '문법 검사 통과'

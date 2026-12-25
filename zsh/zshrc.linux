@@ -45,7 +45,11 @@ bindkey '^[[B' history-beginning-search-forward
 
 # ── 프롬프트 — starship (없으면 기본 프롬프트로 폴백) ────────
 [[ ! -r "$HOME/.config/dotfiles/zsh/mise.zsh" ]] || source "$HOME/.config/dotfiles/zsh/mise.zsh"
-if command -v starship >/dev/null; then
+# PuTTY가 xterm을 광고할 때는 DOTFILES_ASCII=1로 선택한다.
+if [[ ${DOTFILES_ASCII:-auto} == 1 || ( ${DOTFILES_ASCII:-auto} == auto && $TERM == putty* ) ]]; then
+  PROMPT='%n@%m %~ > '
+  RPROMPT=''
+elif command -v starship >/dev/null; then
   eval "$(starship init zsh)"
 else
   autoload -Uz colors && colors
@@ -56,7 +60,9 @@ fi
 [[ ! -r "$HOME/.config/dotfiles/zsh/tools.zsh" ]] || source "$HOME/.config/dotfiles/zsh/tools.zsh"
 
 # ── alias ──────────────────────────────────────────────────
-if command -v eza >/dev/null; then
+if [[ ${DOTFILES_ASCII:-auto} == 1 || ( ${DOTFILES_ASCII:-auto} == auto && $TERM == putty* ) ]]; then
+  alias ls='ls' ll='ls -l' la='ls -la'
+elif command -v eza >/dev/null; then
   alias ls="eza --icons --group-directories-first"
   alias ll="eza -l --icons --git --sort=modified"
   alias la="eza -la --icons --git --group-directories-first"

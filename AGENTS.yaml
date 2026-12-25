@@ -39,7 +39,7 @@ nodes:
 # 진입점
 - id: install
   type: bash-script
-  label: '부트스트랩. 0 의존성 검사 → 1 패키지 → 2 starship.toml·eza theme.yml → 2.5 Nerd Fonts → 3 zshrc → 3.5 yolo 래퍼 → 4 Claude statusline → 5 Codex → 6 Antigravity → 6.5 에이전트 스킬 → 7 chsh 안내'
+  label: '부트스트랩. 0 의존성 검사 → 1 패키지 → 2 starship.toml·eza theme.yml → 2.5 Nerd Fonts → 3 zshrc → 3.5 dok3ax·yolo 래퍼 → 4 Claude statusline → 5 Codex → 6 Antigravity → 6.5 에이전트 스킬 → 7 chsh 안내'
   path: install.sh
 - id: uninstall
   type: bash-script
@@ -103,6 +103,21 @@ nodes:
   path: zsh/rc.d/tools.zsh
   files: [zsh/rc.d/atuin.zsh, zsh/rc.d/mise.zsh]
   deploy_to: '~/.config/dotfiles/zsh/'
+- id: dok3ax
+  type: bash-script
+  label: '에이전트 선택기'
+  path: dok3ax/bin/dok3ax
+  files: [dok3ax/assets/duk.svg, dok3ax/VERSION, dok3ax/tests/smoke.py]
+  deploy_to: '~/.local/share/dotfiles/bin/dok3ax'
+- id: doctor
+  type: bash-script
+  label: '도구와 설정 진단'
+  path: doctor.sh
+  files: [scripts/test-terminal.sh]
+- id: linux-bundle
+  type: bash-script
+  label: '오프라인 시스템 패키지와 설정 반입'
+  path: scripts/linux-bundle.sh
 - id: yolo-wrapper
   type: sh-script
   label: 'claude·agy 를 대신 실행하며 --yolo 를 --dangerously-skip-permissions 로 치환. PATH 에서 자기 디렉터리 뒤의 실제 파일을 찾고 cmux shim 은 건너뛴다'
@@ -254,6 +269,8 @@ nodes:
   label: '반입한 Git for Windows 설치 파일 (windows/offline/, 미추적)'
 
 edges:
+- {from: install, to: dok3ax, rel: deploys, env: [HOME]}
+- {from: linux-bundle, to: install, rel: runs}
 - {from: install, to: agent-skills, rel: installs, env: [DOTFILES_SKILLS_DIR, DOTFILES_SKILLS_PERSONAL, DOTFILES_SKIP_SKILLS]}
 - {from: install, to: latest-shell-tools, rel: invokes, env: [HOME]}
 - {from: install, to: install-packages, rel: invokes}
@@ -317,6 +334,8 @@ edges:
 
 commands:
   install:
+    offline: './install.sh --offline-config'
+    bundle: 'scripts/linux-bundle.sh build ../dotfiles.tar.gz'
     latest_shell_tools: './install.sh --latest-shell-tools'
     skip_latest_shell_tools: './install.sh --no-latest-shell-tools'
     optional_cli: './install.sh --with-atuin --with-mise'
@@ -326,6 +345,9 @@ commands:
     install_twice: 'T="$(mktemp -d)"; HOME="$T" ./install.sh && HOME="$T" ./install.sh'
     uninstall_clean: 'HOME="$T" ./uninstall.sh && find "$T" -type f -not -path "*/Library/Caches/*"'
   tests:
+    terminal: scripts/test-terminal.sh
+    launcher: python3 dok3ax/tests/smoke.py
+    doctor: ./doctor.sh
     latest_shell_tools: 'bash scripts/test-latest-shell-tools.sh'
     install_safety: scripts/test-install-safety.sh
     claude_statusline: 'echo ''{"workspace":{"current_dir":"/tmp"},"model":{"display_name":"test"}}'' | bash claude/statusline-command.sh'
@@ -343,6 +365,7 @@ commands:
 secret_files: []
 
 env_keys:
+  terminal: [DOTFILES_ASCII, DOK3AX_LOGO, DOK3AX_MOTION]
   install: [HOME, DOTFILES_PROC_VERSION, DOTFILES_SKILLS_DIR, DOTFILES_SKILLS_PERSONAL, DOTFILES_SKIP_SKILLS]
   uninstall: [HOME]
   codex-status-line: [HOME]
