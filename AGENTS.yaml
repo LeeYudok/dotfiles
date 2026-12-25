@@ -39,7 +39,7 @@ nodes:
 # 진입점
 - id: install
   type: bash-script
-  label: '부트스트랩. 0 의존성 검사 → 1 패키지 → 2 starship.toml·eza theme.yml → 2.5 Nerd Fonts → 3 zshrc → 3.5 yolo 래퍼 → 4 Claude statusline → 5 Codex → 6 Antigravity → 7 chsh 안내'
+  label: '부트스트랩. 0 의존성 검사 → 1 패키지 → 2 starship.toml·eza theme.yml → 2.5 Nerd Fonts → 3 zshrc → 3.5 yolo 래퍼 → 4 Claude statusline → 5 Codex → 6 Antigravity → 6.5 에이전트 스킬 → 7 chsh 안내'
   path: install.sh
 - id: uninstall
   type: bash-script
@@ -254,6 +254,7 @@ nodes:
   label: '반입한 Git for Windows 설치 파일 (windows/offline/, 미추적)'
 
 edges:
+- {from: install, to: agent-skills, rel: installs, env: [DOTFILES_SKILLS_DIR, DOTFILES_SKILLS_PERSONAL, DOTFILES_SKIP_SKILLS]}
 - {from: install, to: latest-shell-tools, rel: invokes, env: [HOME]}
 - {from: install, to: install-packages, rel: invokes}
 - {from: install, to: zsh-cli-config, rel: deploys}
@@ -342,7 +343,7 @@ commands:
 secret_files: []
 
 env_keys:
-  install: [HOME, DOTFILES_PROC_VERSION]
+  install: [HOME, DOTFILES_PROC_VERSION, DOTFILES_SKILLS_DIR, DOTFILES_SKILLS_PERSONAL, DOTFILES_SKIP_SKILLS]
   uninstall: [HOME]
   codex-status-line: [HOME]
   codex-hooks: [HOME]
@@ -351,7 +352,9 @@ env_keys:
   install-git: [USERPROFILE, LOCALAPPDATA, APPDATA, TEMP, SystemRoot, Path]
 
 policies:
+- {id: offline-font-check, rule: "공식 배포본 대조, 라이선스 보존과 SHA-256 검증", source: AGENTS.md, files: [fonts/README.md, fonts/SHA256SUMS]}
 - {id: public-repo, rule: '어느 머신에나 적용 가능한 것만 커밋. 호스트명·IP·내부 URL·토큰·사용자명 경로 금지', source: AGENTS.md}
+- {id: preinstall-version-check, rule: '설치 전에 각 도구의 공식 배포처에서 사전 릴리스를 포함한 최신 버전과 최신 안정판을 각각 확인하고 현재 설치된 버전과 비교한다. 조회할 수 없으면 확인하지 못한 항목을 사용자에게 알린다.', source: AGENTS.md}
 - {id: latest-shell-tools, rule: '온라인 대화형 실행에서만 최신판을 묻거나 --latest-shell-tools 로 명시 동의한다. Linux 사용자용 번들은 검증한 뒤 활성화하고 소유 마커 기준으로 purge 한다', source: AGENTS.md, files: [install.sh, uninstall.sh, lib/install/latest-shell-tools.sh]}
 - {id: optional-cli, rule: '기본 rg·fd·bat과 선택 Atuin·mise를 설치한다. Atuin 자동 동기화와 업데이트 확인을 끄고 제거 시 사용자 기록을 보존한다', source: AGENTS.md, files: [lib/install/packages.sh, zsh/rc.d/atuin.zsh]}
 - {id: privacy-gate, rule: '공개 커밋·푸시·PR 전 설치된 dok3-privacy-gate 로 공개 범위를 점검하고 저장소 식별자 검사도 실행한다', source: AGENTS.md}

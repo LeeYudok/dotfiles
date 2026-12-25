@@ -15,7 +15,7 @@
 
 5. **Antigravity CLI statusline** — `agy/statusline-command.sh`(→ `~/.gemini/antigravity-cli/statusline-command.sh`)와, `~/.gemini/antigravity-cli/settings.json` 의 `statusLine` 키 하나. Claude 와 같은 외부 명령 방식이며 `agy/settings.py` 가 그 키만 merge/복원한다.
 
-이 다섯을 `install.sh` 가 홈 디렉터리에 배치하고 `uninstall.sh` 가 설치 전 상태로 되돌린다. 프레임워크(oh-my-zsh 등)나 dotfile 매니저(stow, chezmoi)는 쓰지 않는다 — 셸 스크립트 두 개와 복사할 파일들이 전부다. 빌드·패키지·테스트 러너는 없다. GitHub Actions는 식별자·문법 검사만 실행한다.
+설정 배치와 복원은 각각 `install.sh`와 `uninstall.sh`가 담당한다. 설치 6.5 단계에서는 별도 저장소의 에이전트 스킬을 설치한다. `DOTFILES_SKILLS_DIR`로 저장 위치를 지정하고 `DOTFILES_SKILLS_PERSONAL=1`로 개인용 스킬을 포함할 수 있다. `DOTFILES_SKIP_SKILLS=1`이면 이 단계를 건너뛴다.
 
 대상 환경: macOS(Apple Silicon/Intel, Homebrew 필수), Linux(RHEL/Rocky 계열 `dnf`, Debian 계열 `apt-get`), Windows 는 WSL2 안에서만(Linux 경로를 그대로 쓴다). Git Bash/MSYS/Cygwin 에서 `install.sh` 는 지원하지 않고 0 단계에서 중단한다. 셸 스크립트는 bash, 배치되는 설정은 zsh.
 
@@ -25,7 +25,7 @@
 
 | 경로 | 배치 위치 | 역할 |
 |---|---|---|
-| `install.sh` | — | 부트스트랩. 의존성 검사 → 패키지(sudo 불가 시 플러그인은 태그 tarball 폴백) → starship.toml → Nerd Fonts → zshrc → statusline + `statusLine` 키 merge → Codex `status_line` 키 merge + 비용 훅 → Antigravity statusline + `statusLine` 키 merge → chsh 안내 |
+| `install.sh` | — | 부트스트랩. 의존성 검사 → 패키지(sudo 불가 시 플러그인은 태그 tarball 폴백) → starship.toml → Nerd Fonts → zshrc → yolo 래퍼 → statusline + `statusLine` 키 merge → Codex `status_line` 키 merge + 비용 훅 → Antigravity statusline + `statusLine` 키 merge → 에이전트 스킬 → chsh 안내 |
 | `lib/install/latest-shell-tools.sh` | — | Starship·zsh 최신 안정판 조회와 설치. Homebrew 또는 검증된 Linux 사용자용 번들을 사용한다 |
 | `lib/install/packages.sh`, `lib/install/releases.sh` | — | 기본 패키지·선택 CLI 설치와 릴리스 검증 |
 | `scripts/test-latest-shell-tools.sh` | — | 최신판 질문·오프라인, Linux 번들, 개발 도구·셸 연동·purge 모의 시험 |
@@ -88,6 +88,8 @@
 ## 불변 규칙 (스크립트를 고칠 때)
 
 - **멱등**: `install.sh`·`uninstall.sh`는 같은 입력으로 재실행해도 결과가 같아야 한다. 기본 설치는 누락된 패키지만 설치한다. 최신판 설치는 사용자 동의를 받은 두 도구에 적용한다. 파일은 내용이 다를 때만 덮어쓴다.
+- **설치 전 버전 확인**: 설치 전에 각 도구의 공식 배포처에서 사전 릴리스를 포함한 최신 버전과 최신 안정판을 각각 확인하고 현재 설치된 버전과 비교한다. 조회할 수 없으면 확인하지 못한 항목을 사용자에게 알린다.
+- **폐쇄망 글꼴**: `fonts/`를 갱신할 때는 공식 배포본과 대조하고 글꼴별 라이선스를 보존한다. 버전과 파일 목록을 갱신한 뒤 `(cd fonts && shasum -a 256 -c SHA256SUMS)`로 확인한다.
 - **최신 셸 도구**: 릴리스 정보를 조회할 수 있는 대화형 설치에서만 Starship·zsh 최신판을 묻는다. Linux에서는 검증한 두 도구를 사용자 홈에 설치하고 둘 다 실행되는 것을 확인한 뒤 활성화한다. `--purge`는 소유 마커가 있는 번들만 지운다.
 - **검색·선택 도구**: 기본 설치에 `rg`·`fd`·`bat`을 포함한다. Atuin·mise 설치와 초기화는 각각 명시 플래그로 켠다. Atuin은 로컬 기록만 설정하며 제거 시 사용자 기록을 보존한다.
 - **실패는 변경 전에**: 의존성 검사(0 단계)에서 실패하면 `~/.config/dotfiles/backup` 을 포함해 홈에 아무것도 만들지 않는다. 새 전제 조건은 0 단계에 추가한다. Claude 설정은 최상위 객체까지 확인하고, Linux는 패키지 조회 도구(rpm/dpkg-query)도 검사한다.
@@ -110,7 +112,7 @@
 
 ## 검증
 
-PR·main push에서는 식별자·문법 검사를 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 직접 검토하고 아래 두 검사 스크립트를 실행한다. 식별자 검사는 Git 인덱스를 대상으로 하며 모든 시크릿을 탐지하지는 않는다. 동작에 관한 검증은 변경 범위에 맞춰 아래에서 선택한다.
+PR·main push에서는 식별자·문법 검사, AGENTS.yaml 검증과 밀폐형 시험을 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 직접 검토하고 아래 두 검사 스크립트를 실행한다. 식별자 검사는 Git 인덱스를 대상으로 하며 모든 시크릿을 탐지하지는 않는다. 동작에 관한 검증은 변경 범위에 맞춰 아래에서 선택한다.
 
 공개 커밋·푸시·PR 전에는 설치된 `dok3-privacy-gate`도 적용한다. 커밋 전에는 스테이징된 파일을 확인하고, 푸시·PR 전에는 새로 공개되는 커밋의 파일과 메시지를 확인한다. 검출 결과는 유형과 위치만 기록한다. 이 저장소의 공개 범위 규칙을 우선한다.
 

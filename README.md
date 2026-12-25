@@ -35,6 +35,7 @@ dotfiles/
 │   └── wrapper.sh             # `claude --yolo`·`agy --yolo` → `--dangerously-skip-permissions` 실행 파일 → ~/.local/share/dotfiles/bin/{claude,agy}
 ├── claude/
 │   └── statusline-command.sh  # Claude Code 하단 statusline 2줄 (경로·git·모델·컨텍스트 / 비용·캐시·한도·버전)
+├── fonts/                     # 폐쇄망 Windows용 고정폭 글꼴·라이선스·체크섬
 ├── gitbash/
 │   ├── bashrc                 # Git Bash 용 ~/.bashrc — UTF-8·한글 경로·히스토리·alias, starship/zoxide 는 있을 때만
 │   └── bash_profile           # Git Bash 로그인 셸이 ~/.bashrc 를 읽게 하는 ~/.bash_profile
@@ -94,6 +95,8 @@ Linux 에서 sudo 권한이 없으면 **zsh 만 미리 설치돼 있으면 된�
 
 ### Starship·zsh 최신판
 
+[에이전트 설치 규칙](AGENTS.md)에 따라 에이전트는 설치 전에 도구별로 사전 릴리스를 포함한 최신 버전과 최신 안정판을 확인하고 설치된 버전과 비교한다. 아래 설치 스크립트의 자동 조회 대상은 Starship과 zsh의 안정판이다.
+
 `./install.sh`를 터미널에서 실행하고 공개 릴리스 정보를 확인할 수 있으면 두 버전을 보여 주고 묻는다. `y`를 입력하면 최신 안정판을 적용한다. Enter를 누르거나 릴리스 정보에 접근할 수 없으면 기본 설치를 진행한다.
 
 - macOS는 Homebrew 목록을 갱신한 뒤 Starship·zsh만 설치하거나 업그레이드한다. 기본 로그인 셸은 설치 마지막에 표시하는 안내에 따라 바꿀 수 있다.
@@ -116,7 +119,9 @@ macOS는 Homebrew로, Linux·WSL2의 x86_64·ARM64는 기존 명령이 없을 �
 
 ## Windows 터미널 글꼴
 
-인터넷이 없는 PC에서는 [fonts 폴더](fonts/)를 통째로 옮겨 글꼴을 수동 설치한다. PuTTY에서 한글을 쓰면 D2KodingLigature Nerd Font Mono를 선택한다.
+[fonts 폴더](fonts/)에는 Nerd Fonts v3.5.1의 D2Coding과 JetBrainsMono Nerd Font Mono가 일반체·굵은체로 들어 있다. 폴더 전체를 PuTTY를 실행할 PC로 옮긴 뒤 [체크섬 확인과 설치 안내](fonts/README.md)를 따른다.
+
+PuTTY의 **Window → Appearance**에서 한글을 쓰면 `D2KodingLigature Nerd Font Mono`, 영문 위주라면 `JetBrainsMono NFM`을 선택한다. **Window → Translation**은 UTF-8로 설정한다.
 
 ## Windows (WSL2)
 
@@ -384,7 +389,7 @@ API 환산 $1.23 · 이번 턴 +$0.04 · 입력 1.4M(캐시 90%) · 출력 11.3k
 
 ## 갱신 규칙
 
-PR·`main` push에서 식별자·문법 검사를 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 검토하고 `scripts/check-identifiers.sh`와 `scripts/check-syntax.sh`를 실행한다(Git·bash·zsh·python3 필요). CI 는 이 저장소의 `.github/workflows/check.yml` 이 같은 두 검사와 `AGENTS.yaml` 검증, 밀폐형 시험(`test-windows-paths.sh` 제외 — 실제 패키지·네트워크 설치)을 돌린다. `AGENTS.yaml` 을 고쳤으면 `scripts/check-agents-yaml.sh`(PyYAML 필요)로 검증한다. 식별자 검사는 스테이징된 파일의 정해진 패턴만 확인하므로 직접 검토도 필요하다.
+PR·`main` push에서 식별자·문법 검사, AGENTS.yaml 검증과 밀폐형 시험을 자동 실행한다. push 전에는 `git add` 후 `git diff --cached`를 검토하고 `scripts/check-identifiers.sh`와 `scripts/check-syntax.sh`를 실행한다(Git·bash·zsh·python3 필요). 시험 목록은 [CI 설정](.github/workflows/check.yml)에서 확인한다. `AGENTS.yaml` 을 고쳤으면 `scripts/check-agents-yaml.sh`(PyYAML 필요)로 검증한다. 식별자 검사는 스테이징된 파일의 정해진 패턴만 확인하므로 직접 검토도 필요하다.
 
 설치한 `dok3-privacy-gate` 스킬로 공개 범위를 추가 점검할 수 있다. 커밋 전에는 스테이징된 파일을 확인한다. 푸시·PR 전에는 대상 브랜치를 기준으로 새로 공개되는 커밋의 파일과 메시지를 검사한다. 스킬의 자동 검사에는 Bun이 필요하다.
 
