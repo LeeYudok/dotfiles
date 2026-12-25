@@ -119,8 +119,8 @@ macOS는 Homebrew로, Linux·WSL2의 x86_64·ARM64는 기존 명령이 없을 �
 
 ## 터미널 도구
 
-- `dok3ax`는 현재 폴더에서 Codex, OpenCode, Pi, omp, Kilo Code, Hermes Agent 중 설치된 도구를 실행한다. 설치 전에는 `./dok3ax/bin/dok3ax`로 실행한다. ↑↓로 이동하고 Enter로 실행하며 Esc 또는 q로 종료한다. `--lang=en`은 영어 메뉴다. `dok3ax --version`으로 버전을 확인한다. 기본값은 각 CLI의 권한 설정을 따른다. **`--yolo`는 승인 절차를 생략하며 Codex에서는 샌드박스도 해제한다.** 신뢰하는 작업에서만 사용한다.
-- 큰 창에서 덕 도장을 표시한다. Kitty 계열과 iTerm2는 이미지를, 나머지는 블록 문자를 사용한다. `DOK3AX_LOGO=text`로 문자 표시를 강제하고 `DOK3AX_MOTION=off`로 애니메이션을 끈다.
+- `dok3ax`는 현재 폴더에서 Codex, OpenCode, Pi, omp, Kilo Code, Hermes Agent, Claude Code, Antigravity, Codex On-prem, Ollama 중 설치된 도구를 실행한다. Codex On-prem은 PATH의 `codex-onprem`을 사용한다. Ollama는 `--yolo`를 지정해도 별도 옵션 없이 실행한다. 설치 전에는 `./dok3ax/bin/dok3ax`로 실행한다. 메뉴에서 `y`로 이번 실행의 YOLO 모드를 켜거나 끈다. `dok3ax --yolo`로 시작해도 끌 수 있다. ↑↓로 이동하고 Enter로 실행하며 Esc 또는 q로 종료한다. `--lang=en`은 영어 메뉴다. `dok3ax --version`으로 버전을 확인한다. 기본값은 각 CLI의 권한 설정을 따른다. **`--yolo`는 승인 절차를 생략하며 Codex에서는 샌드박스도 해제한다.** 신뢰하는 작업에서만 사용한다.
+- 큰 창에서 정사각형 덕 도장을 표시한다. Kitty 계열과 iTerm2는 이미지를, 나머지는 블록 문자를 사용한다. `DOK3AX_LOGO=text`로 문자 표시를 강제하고 `DOK3AX_MOTION=off`로 애니메이션을 끈다.
 - PuTTY에서 아이콘이 깨지면 `DOTFILES_ASCII=1 zsh`로 기본 문자 프롬프트와 아이콘 없는 ls를 사용한다. `exit`로 돌아온다. TERM이 `putty`로 시작하면 자동 적용한다. `DOTFILES_ASCII=0 zsh`로 일반 모드를 강제한다. 경로·파일 이름과 다른 프로그램의 출력은 변환하지 않는다.
 - `./doctor.sh`는 네트워크 조회 없이 설치 버전과 경로, 배치 파일을 비교한다. 필수 도구나 설정 누락은 FAIL(종료 코드 1), 선택 도구 누락은 INFO, 사용자 수정은 DIFF로 표시한다. 진단기는 설정을 고치거나 패키지를 설치하지 않는다.
 

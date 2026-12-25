@@ -25,7 +25,7 @@
 
 | 경로 | 배치 위치 | 역할 |
 |---|---|---|
-| `dok3ax/bin/dok3ax` | `~/.local/share/dotfiles/bin/dok3ax` | 3.5 단계 에이전트 선택기. 덕 도장은 `dok3ax/assets/duk.svg`에서 렌더링한다. `DOK3AX_LOGO=text`, `DOK3AX_MOTION=off` 지원 |
+| `dok3ax/bin/dok3ax` | `~/.local/share/dotfiles/bin/dok3ax` | 3.5 단계 AI CLI 10종 선택기. `--yolo`로 시작하거나 메뉴에서 `y`로 전환한다. Ollama에는 승인 생략 옵션을 전달하지 않는다. 덕 도장은 `dok3ax/assets/duk.svg`에서 렌더링한다. `DOK3AX_LOGO=text`, `DOK3AX_MOTION=off` 지원 |
 | `doctor.sh` | — | 설치 버전과 설정 차이를 읽기 전용으로 검사 |
 | `scripts/linux-bundle.sh` | — | Linux 패키지와 현재 커밋 반입. SHA-256 및 플랫폼 확인 후 `--offline-config`로 배치 |
 | `scripts/test-terminal.sh`, `dok3ax/tests/smoke.py` | — | `DOTFILES_ASCII` 선택과 진단기, 가상 터미널에서 선택기 검증 |
