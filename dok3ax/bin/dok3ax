@@ -19,9 +19,9 @@ if [[ $lang == en ]]; then
   t_workspace='Workspace' t_choose='Choose agent' t_license='License'
   t_version='Version' t_released='Released' t_perm='Permissions'
   t_move='Move' t_run='Run' t_quit='Quit'
-  notes=('No approval · no sandbox' 'Approve all but denied' 'Trust project files' 'Auto-approve all tools'
-         'Approve all but denied' 'No risky-command prompts' 'Skip permissions' 'Skip permissions'
-         'No approval · no sandbox' 'Default')
+  notes=('Skip permissions' 'Skip permissions' 'No approval · no sandbox' 'No approval · no sandbox'
+         'Approve all but denied' 'Trust project files' 'Auto-approve all tools' 'Approve all but denied'
+         'No risky-command prompts' 'Default')
 else
   t_tty='터미널에서 실행하세요.'
   t_none='없음' t_unlisted='미등록'
@@ -29,16 +29,17 @@ else
   t_workspace='작업 폴더' t_choose='에이전트 선택' t_license='라이선스'
   t_version='버전' t_released='출시일' t_perm='실행 권한'
   t_move='이동' t_run='실행' t_quit='종료'
-  notes=('승인 생략 · 샌드박스 해제' '거부 규칙 외 자동 승인' '프로젝트 파일 신뢰' '모든 도구 호출 자동 승인'
-         '거부 규칙 외 자동 승인' '위험 명령 승인 생략' '권한 승인 생략' '권한 승인 생략'
-         '승인 생략 · 샌드박스 해제' '기본 설정')
+  notes=('권한 승인 생략' '권한 승인 생략' '승인 생략 · 샌드박스 해제' '승인 생략 · 샌드박스 해제'
+         '거부 규칙 외 자동 승인' '프로젝트 파일 신뢰' '모든 도구 호출 자동 승인' '거부 규칙 외 자동 승인'
+         '위험 명령 승인 생략' '기본 설정')
 fi
 [[ -t 0 && -t 1 ]] || { echo "$t_tty" >&2; exit 1; }
-names=('Codex' 'OpenCode' 'Pi' 'omp' 'Kilo Code' 'Hermes Agent' 'Claude Code' 'Antigravity' 'Codex On-prem' 'Ollama')
-licenses=('Apache-2.0' 'MIT' 'MIT' 'MIT' 'MIT' 'MIT' 'Commercial' 'Commercial' 'Apache-2.0' 'MIT')
-commands=('codex' 'opencode' 'pi' 'omp' 'kilo' 'hermes' 'claude' 'agy' 'codex-onprem' 'ollama')
-flags=('--dangerously-bypass-approvals-and-sandbox' '--auto' '--approve' '--auto-approve' '--auto' '--yolo'
-       '--dangerously-skip-permissions' '--dangerously-skip-permissions' '--dangerously-bypass-approvals-and-sandbox' '')
+names=('Claude Code' 'Antigravity' 'Codex' 'Codex On-prem' 'OpenCode' 'Pi' 'omp' 'Kilo Code' 'Hermes Agent' 'Ollama')
+licenses=('Commercial' 'Commercial' 'Apache-2.0' 'Apache-2.0' 'MIT' 'MIT' 'MIT' 'MIT' 'MIT' 'MIT')
+commands=('claude' 'agy' 'codex' 'codex-onprem' 'opencode' 'pi' 'omp' 'kilo' 'hermes' 'ollama')
+flags=('--dangerously-skip-permissions' '--dangerously-skip-permissions' '--dangerously-bypass-approvals-and-sandbox' '--dangerously-bypass-approvals-and-sandbox'
+       '--auto' '--approve' '--auto-approve' '--auto'
+       '--yolo' '')
 count=${#names[@]}
 default_note='기본 설정'
 [[ $lang != en ]] || default_note='Default'
@@ -54,9 +55,9 @@ update_mode() {
 }
 update_mode
 # KST: npm (Codex, Claude Code), Google macOS archive (agy), GitHub (Ollama).
-released=('0.179.0 2026-12-18' '2.6.4 2026-12-18' '1.10.0 2026-12-12' '19.8.2 2026-12-18'
-          '7.10.0 2026-12-19' '1.0.7 2026-12-18' '2.1.358 2026-12-24' '1.6.4 2026-12-24'
-          '0.179.0 2026-12-18' '0.40.22 2026-12-06')
+released=('2.1.358 2026-12-24' '1.6.4 2026-12-24' '0.179.0 2026-12-18' '0.179.0 2026-12-18'
+          '2.6.4 2026-12-18' '1.10.0 2026-12-12' '19.8.2 2026-12-18' '7.10.0 2026-12-19'
+          '1.0.7 2026-12-18' '0.40.22 2026-12-06')
 contact='dok3ax'
 idx=0
 probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/dok3ax.XXXXXX")
