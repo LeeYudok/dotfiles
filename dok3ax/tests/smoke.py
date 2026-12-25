@@ -13,12 +13,12 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 STUB_VERSION = "9.8.7"
 COMMANDS = [
-    "codex --dangerously-bypass-approvals-and-sandbox",
-    "opencode --auto", "pi --approve", "omp --auto-approve",
-    "kilo --auto", "hermes --yolo",
     "claude --dangerously-skip-permissions",
     "agy --dangerously-skip-permissions",
+    "codex --dangerously-bypass-approvals-and-sandbox",
     "codex-onprem --dangerously-bypass-approvals-and-sandbox",
+    "opencode --auto", "pi --approve", "omp --auto-approve",
+    "kilo --auto", "hermes --yolo",
     "ollama",
 ]
 CASES = [(b"\033[B" * i + b"\r", command) for i, command in enumerate(COMMANDS)]
@@ -87,9 +87,9 @@ with tempfile.TemporaryDirectory() as tmp:
                  "PI_SKIP_VERSION_CHECK=1", "OPENCODE_DISABLE_AUTOUPDATE=1"):
         assert line in launched, line
     check(binary, env, b"y\r", COMMANDS[0], 40, (STUB_VERSION, "y YOLO OFF"), ready="Esc")
-    check(binary, env, b"Y\r", "codex", 80, ("y YOLO ON",), ["--yolo"])
+    check(binary, env, b"Y\r", "claude", 80, ("y YOLO ON",), ["--yolo"])
     check(binary, env, b"y\033[A\r", "ollama", 80)
-    check(binary, env, b"\033[B\r", "opencode --auto", 80,
+    check(binary, env, b"\033[B\r", COMMANDS[1], 80,
           (STUB_VERSION, "unlisted", "Choose agent", "Released"), ["--lang=en","--yolo"], "Quit")
     check(binary, env, b"q", "", 80, (STUB_VERSION, "에이전트 선택"), ["--lang=ko"])
     # 설치되지 않은 도구는 실행하지 않는다.
