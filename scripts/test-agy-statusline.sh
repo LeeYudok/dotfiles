@@ -81,7 +81,20 @@ if command -v jq >/dev/null; then
     "context_window":{"context_window_size":1048576,"total_input_tokens":88244,"total_output_tokens":61074,"used_percentage":14.24},
     "quota":{"gemini-5h":{"remaining_fraction":0.85,"reset_in_seconds":3600},"gemini-weekly":{"remaining_fraction":0.1,"reset_in_seconds":90000}},
     "task_count":2,"artifact_count":0,"subagents":["a","b"],"sandbox":{"enabled":true},"version":"1.2.3"}'
-  got="$(printf '%s' "$payload" | bash agy/statusline-command.sh | sed 's/\x1b\[[0-9;]*m//g')"
+  for style in lime yellow cyan pink invalid; do
+    case $style in
+      yellow) bg='204;255;0'; fg='15;20;0' ;;
+      cyan) bg='0;255;225'; fg='0;25;25' ;;
+      pink) bg='255;46;151'; fg='255;255;255' ;;
+      *) bg='57;255;20'; fg='10;20;10' ;;
+    esac
+    raw="$(printf '%s' "$payload" | AGY_MODEL_NEON="$style" bash agy/statusline-command.sh)"
+    badge="$(printf '\033[48;2;%sm\033[1;38;2;%sm Gemini 3.5 Flash \033[0m' "$bg" "$fg")"
+    [[ $raw == *"$badge"* ]] || bad "모델 배지: $style"
+  done
+  got="$(printf '%s' "$payload" | bash agy/statusline-command.sh | sed $'s/\033\\[[0-9;]*m//g')"
+  modes=$(printf '%s' '{"model":"test","agent_state":"WORKING","vim":{"mode":"insert"}}' | bash agy/statusline-command.sh)
+  [[ $modes == *'작업중'*'VIM:입력'* ]] || bad '작업 상태·Vim 모드 대소문자 처리'
   host_name=$(hostname -s 2>/dev/null || uname -n 2>/dev/null); host_name=${host_name%%.*}
   want="╭─ proj │ @main * │  Gemini 3.5 Flash  > 작업중 │ ━───────── 14% (88k/1M, 출력 61k)
 ╰─ Gemini 5시간 15% (1시간00분) · 주간 90% (1일1시간) │ 작업 2 · 에이전트 2 │ 샌드박스 │ ${host_name:+${host_name} · }v1.2.3"

@@ -349,18 +349,16 @@ $1.51 5m(api 1m) │ cache 95% │ 5h 16% (⟲)12:00 │ 7d 64% (⟲)11/14 05:00
 
 ## Antigravity CLI statusline
 
-Antigravity CLI(`agy`)는 Claude Code 와 같은 방식이다 — 에이전트 상태가 바뀔 때마다 `settings.json` 의 `statusLine.command` 를 실행해 상태 JSON 을 stdin 으로 넘기고, stdout 을 프롬프트 아래에 그린다. `agy/statusline-command.sh` 는 Claude statusline 과 같은 색으로 **두 줄**을 출력한다. 1행 구간 순서(경로가 맨 앞)와 호스트 표시는 Claude statusline 과 다르다. 런타임에 `jq` 가 필요하다.
+Antigravity CLI(`agy`)는 Claude Code 와 같은 방식이다 — 에이전트 상태가 바뀔 때마다 `settings.json` 의 `statusLine.command` 를 실행해 상태 JSON 을 stdin 으로 넘기고, stdout 을 프롬프트 아래에 그린다. `agy/statusline-command.sh`는 `jq`로 두 줄을 그린다.
 
-| 줄 | 내용 |
-|---|---|
-| 1행 | 경로 · git 브랜치/dirty(payload 의 `vcs`, 없으면 git 으로 확인) · 모델명 · 에이전트 상태(`idle` 은 생략) · 컨텍스트 사용률 바와 입력/창 크기 · 출력 토큰 |
-| 2행 | Gemini 모델 5시간/주간 사용률과 리셋까지 남은 시간(`G`) · 타사 모델 한도(`3P`) · 작업·산출물·서브에이전트 수 · sandbox(+net) · vim 모드 · CLI 버전 |
+모델명은 **네온 그린 배경(#39ff14)에 짙은 글자(#0a140a)**로 표시한다. `AGY_MODEL_NEON=cyan agy`처럼 실행할 때 색상을 지정한다. `lime`(기본), `yellow`, `cyan`, `pink`를 지원한다. 다른 값을 지정하면 기본색을 사용한다.
 
-```
-proj │ git: main * │ Gemini 3.5 Flash working │ █░░░░░░░░░ 14% (88k/1048k) ↑61k
-G 5h 15%~1h00m  7d 90%~1d1h │ tasks 2 agents 2 │ sandbox │ v1.2.3
+```text
+╭─ proj │ @main * │  Gemini 3.5 Flash  > 작업중 │ ━───────── 14% (88k/1M, 출력 61k)
+╰─ Gemini 5시간 15% (1시간00분) · 주간 90% (1일1시간) │ 작업 2 · 에이전트 2 │ 샌드박스 │ <host> · v1.2.3
 ```
 
+- 첫 줄에는 경로, Git 상태, 모델, 작업 상태와 컨텍스트 사용량을 표시한다. 두 번째 줄에는 한도, 비용, 작업·산출물·에이전트 수, 샌드박스, Vim 모드, 호스트와 버전을 표시한다.
 - 한도는 payload 에 남은 비율(`quota["gemini-5h"].remaining_fraction` 등)로 오지만 Claude statusline 과 맞춰 **사용률**(100 − 남은 %)로 보여주고, 60%/80% 에서 색이 바뀐다. 값이 없는 한도·0 인 개수는 칸째 생략한다.
 - 설정 파일은 `~/.gemini/antigravity-cli/settings.json`, 키는 camelCase `statusLine` 이다(`statusline` 은 무시된다). `install.sh` 는 `{"type": "command", "command": "bash ~/.gemini/antigravity-cli/statusline-command.sh", "enabled": true}` 로 맞추고, 사용자가 넣은 `padding`·`stack_with_default`(기본 줄 아래에 붙이기)는 그대로 둔다. Antigravity 안에서 `/statusline` 으로 바꾼 값은 `install.sh` 재실행 때 덮어쓴다.
 - `settings.json` 의 나머지(모델·권한 등)는 이 저장소가 관리하지 않는다.
