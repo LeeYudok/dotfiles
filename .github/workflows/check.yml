@@ -72,8 +72,10 @@ jobs:
           RUN dnf -y install tar gzip && dnf clean all
           EOF
       - name: 온라인 준비
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/out" "$IMAGE" bash -ec '
+          docker run --rm -e GITHUB_TOKEN -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/out" "$IMAGE" bash -ec '
             if command -v dnf >/dev/null; then
               dnf install -y dnf-plugins-core createrepo_c python3 git ca-certificates
             else
