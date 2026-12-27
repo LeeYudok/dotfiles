@@ -55,9 +55,9 @@ update_mode() {
 }
 update_mode
 # KST: npm (Codex, Claude Code), Google macOS archive (agy), GitHub (Ollama).
-released=('2.1.358 2026-12-24' '1.6.4 2026-12-24' '0.179.0 2026-12-18' '0.179.0 2026-12-18'
-          '2.6.4 2026-12-18' '1.10.0 2026-12-12' '19.8.2 2026-12-18' '7.10.0 2026-12-19'
-          '1.0.7 2026-12-18' '0.40.22 2026-12-06')
+released=('2.1.358 2026-12-24' '1.6.4 2026-12-24' '0.180.0 2026-12-23' '0.180.0 2026-12-23'
+          '2.6.7 2026-12-22' '1.12.0 2026-12-26' '19.8.14 2026-12-24' '7.11.3 2026-12-24'
+          '1.1.1 2026-12-25' '0.40.22 2026-12-06')
 contact='dok3ax'
 idx=0
 probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/dok3ax.XXXXXX")
@@ -215,9 +215,7 @@ probe_poll() {
     if [[ -f "$probe_dir/$i" ]]; then
       versions[i]=$(cat "$probe_dir/$i")
       # 기록된 버전일 때만 날짜를 표시한다.
-      if [[ ${commands[i]} == codex* && ${versions[i]} == 0.180.0 ]]; then
-        dates[i]=2026-12-23
-      elif [[ ${versions[i]} == "${released[i]%% *}" ]]; then
+      if [[ ${versions[i]} == "${released[i]%% *}" ]]; then
         dates[i]=${released[i]#* }
       elif [[ ${versions[i]} != '?' ]]; then
         dates[i]=$t_unlisted
