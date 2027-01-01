@@ -40,4 +40,16 @@ config eza/theme.yml .config/eza/theme.yml
 config zsh/rc.d/tools.zsh .config/dotfiles/zsh/tools.zsh
 config dok3ax/bin/dok3ax .local/share/dotfiles/bin/dok3ax
 config claude/statusline-command.sh .claude/statusline-command.sh
+# Codex의 공유 설정에서는 관리 대상 항목만 비교한다.
+if [ -d "$HOME/.codex" ] || command -v codex >/dev/null; then
+  for part in status-line hooks; do
+    if python3 "codex/$part.py" status 2>/dev/null; then
+      echo "OK   Codex $part"
+    else
+      echo "FAIL Codex $part 누락, 불일치 또는 읽기 실패"
+      bad=1
+    fi
+  done
+  config codex/cost-hook.py .codex/cost-hook.py
+fi
 exit "$bad"

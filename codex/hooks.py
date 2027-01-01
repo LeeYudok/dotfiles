@@ -3,6 +3,7 @@
 
 사용법 (install.sh / uninstall.sh 가 호출):
   hooks.py check     # 쓰지 않고 apply 가 가능한지만 검사 (깨진 JSON·예상 밖 구조면 exit 1)
+  hooks.py status    # 관리 항목이 저장소 설정과 같을 때만 종료 코드 0을 반환한다.
   hooks.py apply     # Stop 에 비용 훅 항목이 없으면 추가. 최초 1회 설치 전 파일 유무를 ~/.config/dotfiles/backup 에 기록
   hooks.py restore   # 설치 기록이 있을 때 비용 훅 항목만 제거. 설치 전에 없던 파일이고 남은 훅이 없으면 파일도 지운다
 
@@ -94,10 +95,19 @@ def check():
     load()
 
 
+def configured(d):
+    handlers = [h for g in d.get("hooks", {}).get(EVENT, []) for h in g.get("hooks", [])]
+    return [h for h in handlers if ours(h)] == [WANT]
+
+
+def status():
+    d, _ = load()
+    sys.exit(int(not configured(d)))
+
+
 def apply():
     d, existed = load()
-    handlers = [h for g in d.get("hooks", {}).get(EVENT, []) for h in g.get("hooks", [])]
-    if [h for h in handlers if ours(h)] == [WANT]:
+    if configured(d):
         print("[install] codex hooks.json 비용 훅 이미 최신")
         return
     os.makedirs(BACKUP, exist_ok=True)
@@ -126,9 +136,9 @@ def restore():
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    fn = {"check": check, "apply": apply, "restore": restore}.get(cmd)
+    fn = {"status": status, "check": check, "apply": apply, "restore": restore}.get(cmd)
     if fn is None:
-        print(f"사용법: {sys.argv[0]} check|apply|restore", file=sys.stderr)
+        print(f"사용법: {sys.argv[0]} check|status|apply|restore", file=sys.stderr)
         return 2
     try:
         fn()

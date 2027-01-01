@@ -26,7 +26,7 @@
 | 경로 | 배치 위치 | 역할 |
 |---|---|---|
 | `dok3ax/bin/dok3ax` | `~/.local/share/dotfiles/bin/dok3ax` | 3.5 단계 AI CLI 9종 선택기. `--yolo`로 시작하거나 메뉴에서 `y`로 전환한다. Ollama에는 승인 생략 옵션을 전달하지 않는다. 덕 도장은 `dok3ax/assets/duk.svg`에서 렌더링한다. `DOK3AX_LOGO=text`, `DOK3AX_MOTION=off` 지원 |
-| `doctor.sh` | — | 설치 버전과 설정 차이를 읽기 전용으로 검사 |
+| `doctor.sh` | — | 설치 버전과 설정 차이, Codex 상태 표시줄과 비용 훅 등록 여부를 읽기 전용으로 검사 |
 | `scripts/linux-bundle.sh` | — | Linux 패키지와 현재 커밋 반입. SHA-256 및 플랫폼 확인 후 `--offline-config`로 배치 |
 | `scripts/test-terminal.sh`, `dok3ax/tests/smoke.py` | — | `DOTFILES_ASCII` 선택과 진단기, 가상 터미널에서 선택기 검증 |
 | `install.sh` | — | 부트스트랩. 의존성 검사 → 패키지(sudo 불가 시 플러그인은 태그 tarball 폴백) → starship.toml → Nerd Fonts → zshrc → dok3ax·yolo 래퍼 → statusline + `statusLine` 키 merge → Codex `status_line` 키 merge + 비용 훅 → Antigravity statusline + `statusLine` 키 merge → 에이전트 스킬 → chsh 안내 |
@@ -36,14 +36,14 @@
 | `uninstall.sh` | — | `install.sh` 의 역연산. `--purge`(새로 설치한 패키지까지), `--keep-backup` |
 | `starship/starship.toml` | `~/.config/starship.toml` | 프롬프트 정의 |
 | `eza/theme.yml` | `~/.config/eza/theme.yml` | eza 아이콘 덮어쓰기. 기본 아이콘 중 Nerd Font v3 전용 코드를 v2·v3 공통 글리프로 바꾼다 |
-| `zsh/zshrc.macos` | `~/.zshrc` (Darwin) | brew 기반. `HOMEBREW_PREFIX` 자동 감지 |
+| `zsh/zshrc.macos` | `~/.zshrc` (Darwin) | brew 기반. `HOMEBREW_PREFIX` 자동 감지. Homebrew에 없는 플러그인은 `~/.local/share/zsh/plugins`에서 탐색 |
 | `zsh/zshrc.linux` | `~/.zshrc` (그 외) | 미니멀판. 도구가 없으면 기본 프롬프트·`ls --color`·일반 `cd` 로 폴백. 플러그인은 `/usr/share` 우선, 없으면 `~/.local/share/zsh/plugins` |
 | `zsh/zshrc.local.example` | 배치 안 함 | `~/.zshrc.local` 템플릿. 사용자가 직접 복사한다. **placeholder 만** 담는다 |
 | `zsh/rc.d/` | `~/.config/dotfiles/zsh/` | 두 zsh가 읽는 공통 도구 설정과 플래그로 설치한 Atuin·mise 초기화 |
 | `claude/statusline-command.sh` | `~/.claude/statusline-command.sh` | statusLine JSON(stdin) → 두 줄 출력. `jq` 필요 |
-| `codex/status-line.py` | 배치 안 함 | `check`/`apply`/`restore`. `~/.codex/config.toml` 의 `[tui]` `status_line` 키만 줄 단위로 편집. `install.sh`·`uninstall.sh` 가 호출 |
+| `codex/status-line.py` | 배치 안 함 | `check`/`status`/`apply`/`restore`. `~/.codex/config.toml` 의 `[tui]` `status_line` 키만 줄 단위로 편집. `install.sh`·`uninstall.sh` 가 호출 |
 | `codex/cost-hook.py` | `~/.codex/cost-hook.py` | Codex Stop 훅. rollout jsonl 의 `token_count` 를 API 단가로 환산해 `systemMessage` 로 출력. 단가표는 이 파일에 있다 |
-| `codex/hooks.py` | 배치 안 함 | `check`/`apply`/`restore`. `~/.codex/hooks.json` 의 `Stop` 에 비용 훅 항목 하나만 추가/제거 |
+| `codex/hooks.py` | 배치 안 함 | `check`/`status`/`apply`/`restore`. `~/.codex/hooks.json` 의 `Stop` 에 비용 훅 항목 하나만 추가/제거 |
 | `agy/statusline-command.sh` | `~/.gemini/antigravity-cli/statusline-command.sh` | Antigravity CLI 상태 JSON(stdin) → 두 줄 출력. `AGY_MODEL_NEON`으로 모델 배지 색상을 선택한다(기본 lime). `jq` 필요. 한도는 남은 비율을 사용률로 바꿔 표시 |
 | `agy/settings.py` | 배치 안 함 | `check`/`apply`/`restore`. `settings.json` 의 `statusLine` 키만 편집(`type`/`command`/`enabled` 만 맞추고 사용자 선택 키 보존). `install.sh`·`uninstall.sh` 가 호출 |
 | `scripts/test-agy-statusline.sh` | — | `agy/settings.py` 임시 `HOME` 왕복(멱등·키 보존·바이트 복원·거부)과 고정 payload 렌더 시험 |
