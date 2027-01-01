@@ -106,7 +106,9 @@ elif name in ('curl', 'unzip'):
             if name == 'jq' and not jq:
                 continue
             (self.bin / name).symlink_to(dispatcher)
+        # macOS 기본 Python이 임시 홈에 바이트코드 캐시를 만들지 않게 한다.
         self.env = dict(os.environ, HOME=str(self.home), PATH=str(self.bin),
+                        PYTHONDONTWRITEBYTECODE='1',
                         DOTFILES_PROC_VERSION=str(base / 'proc-version'),
                         DOTFILES_SKIP_SKILLS='1')
 
