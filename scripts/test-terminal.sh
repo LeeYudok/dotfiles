@@ -13,6 +13,15 @@ for rc in zsh/zshrc.linux zsh/zshrc.macos; do
   done
   TERM=putty DOTFILES_ASCII=0 zsh -fic 'source "$1"; [[ $PROMPT == normal ]]' zsh "$rc"
 done
+# 선행 파일의 PATH 는 도구 초기화 전에 적용된다.
+mkdir "$tmp/pre"
+printf '%s\n' '#!/bin/sh' 'echo "PROMPT=pre"' > "$tmp/pre/starship"
+chmod +x "$tmp/pre/starship"
+echo 'path=("$HOME/pre" $path)' > "$tmp/.zshrc.pre.local"
+for rc in zsh/zshrc.linux zsh/zshrc.macos; do
+  TERM=xterm-256color zsh -fic 'source "$1"; [[ $PROMPT == pre ]]' zsh "$rc"
+done
+rm "$tmp/.zshrc.pre.local"
 if ./doctor.sh > "$tmp/report"; then exit 1; fi
 grep -q 'FAIL ~/.zshrc' "$tmp/report"
 test ! -e "$tmp/.config/dotfiles"

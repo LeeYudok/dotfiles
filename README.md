@@ -282,7 +282,7 @@ windows\uninstall-git.cmd -KeepBackup
 - `~/.codex/hooks.json` 은 다른 도구도 자기 훅을 넣고 빼는 공유 파일이라 원본으로 통째 되돌리지 않고, 비용 훅 항목(`~/.codex/cost-hook.py` 를 가리키는 것)만 뺀다. 설치 전에 파일이 없었고 남는 훅도 없으면 파일을 지운다. `~/.codex/cost-hook.py` 는 다른 배치 파일과 같은 규칙으로 복원/삭제한다.
 - `~/.gemini/antigravity-cli/settings.json` 도 `statusLine` 키만 설치 전 값으로 되돌린다(설치 전에 없던 파일이고 남는 키가 없으면 파일 삭제). 스크립트는 다른 배치 파일과 같은 규칙으로 복원/삭제하고, 비게 된 `~/.gemini/antigravity-cli`·`~/.gemini` 는 지운다. 설치가 agy 단계를 건너뛴 머신에서는 아무것도 하지 않는다.
 - yolo 래퍼(`~/.local/share/dotfiles/bin/claude`·`agy`)도 같은 규칙으로 지우고, 비게 된 `~/.local/share/dotfiles/bin`·`~/.local/share/dotfiles` 를 지운다.
-- `~/.zshrc.local`, `~/.secrets.zsh`, `~/.claude/CLAUDE.md` 는 사용자 파일이므로 건드리지 않는다.
+- `~/.zshrc.pre.local`, `~/.zshrc.local`, `~/.secrets.zsh`, `~/.claude/CLAUDE.md` 는 사용자 파일이므로 건드리지 않는다.
 - 폰트는 manifest 에 적힌 파일만 지운다. manifest 없이 설치된 옛 머신은 마커만 지우고 경고를 낸다.
 - `--purge` 는 `install.sh` 가 **새로 설치했다고 기록한 것만** 제거한다. 이미 깔려 있던 starship/eza 등은 건드리지 않는다. Linux 플러그인과 EPEL도 새로 설치에 성공한 패키지만 기록한다. sudo 없이 tarball 로 받은 플러그인은 `~/.local/share/zsh/plugins` 아래 기록된 디렉터리만 지운다.
 - 끝나면 `~/.zshrc` 가 원본(또는 없음)으로 돌아가 zsh 기본 프롬프트로 동작한다. 기본 셸 자체는 `chsh` 로 직접 되돌린다.
@@ -304,9 +304,10 @@ Starship 1.27.0에서 확인했다. `[palettes.catppuccin_mocha]`로 색을 이�
 
 ## zsh (zshrc.macos / zshrc.linux)
 
-두 파일은 같은 섹션 순서를 따른다: 환경·PATH → 히스토리·옵션 → 자동완성 → 툴 초기화 → alias/함수 → 시크릿(`~/.secrets.zsh`) → 머신별(`~/.zshrc.local`) → 플러그인(맨 끝, `zsh-syntax-highlighting` 이 마지막).
+두 파일은 같은 섹션 순서를 따른다: 머신별 선행(`~/.zshrc.pre.local`) → 환경·PATH → 히스토리·옵션 → 자동완성 → 툴 초기화 → alias/함수 → 시크릿(`~/.secrets.zsh`) → 머신별(`~/.zshrc.local`) → 플러그인(맨 끝, `zsh-syntax-highlighting` 이 마지막).
 
 - PATH 는 `typeset -U path` 로 중복 자동 제거. macOS 판은 `HOMEBREW_PREFIX` 를 자동 감지(Apple Silicon `/opt/homebrew`, Intel `/usr/local`, `brew shellenv` 가 이미 설정했으면 그 값)하고, rustup·JAVA_HOME(openjdk@21)·pnpm·Antigravity 등은 **디렉터리가 있을 때만** PATH 에 넣는다. starship/zoxide/fzf/eza/bat/플러그인도 없으면 조용히 건너뛴다.
+- 도구 초기화보다 먼저 필요한 머신별 PATH 추가나 다른 zsh 로 전환하는 `exec` 는 `~/.zshrc.pre.local`(미추적)에 둔다. 두 zshrc 가 맨 처음에 `source` 하며, 파일이 없으면 건너뛴다.
 - 머신별 항목(SSH 호스트 alias, 컨테이너 접속 alias, 프로젝트 전용 함수·경로 등)은 `~/.zshrc.local`(미추적) 에 두고 두 zshrc 가 플러그인 직전에 `source` 한다. 새 머신은 `cp zsh/zshrc.local.example ~/.zshrc.local` 후 필요한 예시만 주석을 풀어 그 머신 값으로 채운다.
 - `claude --yolo`, `agy --yolo` → `--dangerously-skip-permissions`(권한 확인 없이 Claude Code·Antigravity CLI 실행). 셸 함수가 아니라 실행 파일(`~/.local/share/dotfiles/bin/claude`·`agy`, 3.5 단계)이 `--yolo` 인자만 바꿔 실제 CLI 를 `exec` 한다. 두 zshrc 가 그 디렉터리를 PATH 맨 앞에 두고 자식 프로세스가 PATH 를 물려받으므로 `zsh -c`·bash·스크립트·터미널 앱의 실행 템플릿에서도 동작한다. `--` 뒤의 인자는 바꾸지 않는다.
   - 실제 실행 파일은 PATH 에서 래퍼 디렉터리 **뒤**에 있는 같은 이름 중 첫 번째다. 래퍼와 내용이 같은 사본과 cmux shim(`*/cmux-cli-shims/*`, `cmux.app/Contents/Resources/bin`)은 건너뛴다. cmux 래퍼는 PATH 에서 처음 만난 shim 이 아닌 파일을 실제 바이너리로 보고 실행하므로, cmux 안에서는 cmux shim → 래퍼 → 실제 CLI 순으로 실행되고 cmux 훅도 유지된다.

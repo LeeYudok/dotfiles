@@ -3,6 +3,7 @@
 
 # 머신별·시크릿 파일 — 실수로 저장소 안에 복사해도 추적되지 않게 한다
 .zshrc.local
+.zshrc.pre.local
 zshrc.local
 .secrets.zsh
 .bashrc.local

@@ -1,6 +1,7 @@
 # ~/.zshrc.local — 머신별 alias/함수 (미추적). zshrc.macos / zshrc.linux 가 플러그인 직전에 source 한다.
 # 이 파일은 저장소 템플릿(zsh/zshrc.local.example). 복사해서 쓴다: cp zsh/zshrc.local.example ~/.zshrc.local
 # 아래 예시는 전부 주석 처리돼 있다. 필요한 것만 풀고 <...> 를 그 머신 값으로 바꾼다.
+# 도구 초기화보다 먼저 필요한 PATH 추가나 exec 는 zshrc 가 맨 처음 source 하는 ~/.zshrc.pre.local 에 둔다.
 # 시크릿 값은 여기가 아니라 ~/.secrets.zsh (mode 600) 에.
 # 실제 호스트명·IP·내부 URL 을 채운 사본은 저장소에 커밋하지 않는다.
 
