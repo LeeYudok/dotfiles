@@ -63,6 +63,7 @@ rmdir "$HOME/.local/share/dotfiles/bin" "$HOME/.local/share/dotfiles" 2>/dev/nul
 [ -f "$HOME/.zshrc.pre.local" ] && info "$HOME/.zshrc.pre.local 은 사용자 파일 — 유지 (install.sh 가 만든 것이 아님)"
 [ -f "$HOME/.zshrc.local" ] && info "$HOME/.zshrc.local 은 사용자 파일 — 유지 (install.sh 가 만든 것이 아님)"
 restore_file "$HOME/.claude/statusline-command.sh" statusline-command.sh
+[ -f "$HOME/.claude/statusline-command.local.sh" ] && info "$HOME/.claude/statusline-command.local.sh 은 사용자 파일 — 유지 (install.sh 가 만든 것이 아님)"
 # ~/.claude/CLAUDE.md 는 사용자 파일 — 건드리지 않는다 (구버전 install.sh 가 배치했더라도 그대로 둔다)
 
 # ── 2. settings.json 의 statusLine 키만 복원 (다른 키 불변, 원자적 쓰기) ──

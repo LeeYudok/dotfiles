@@ -40,7 +40,7 @@
 | `zsh/zshrc.linux` | `~/.zshrc` (그 외) | 미니멀판. 도구가 없으면 기본 프롬프트·`ls --color`·일반 `cd` 로 폴백. 플러그인은 `/usr/share` 우선, 없으면 `~/.local/share/zsh/plugins` |
 | `zsh/zshrc.local.example` | 배치 안 함 | `~/.zshrc.local` 템플릿. 사용자가 직접 복사한다. **placeholder 만** 담는다 |
 | `zsh/rc.d/` | `~/.config/dotfiles/zsh/` | 두 zsh가 읽는 공통 도구 설정과 플래그로 설치한 Atuin·mise 초기화 |
-| `claude/statusline-command.sh` | `~/.claude/statusline-command.sh` | statusLine JSON(stdin) → 두 줄 출력. `jq` 필요 |
+| `claude/statusline-command.sh` | `~/.claude/statusline-command.sh` | statusLine JSON(stdin) → 두 줄 출력. `jq` 필요. `~/.claude/statusline-command.local.sh` 이 있으면 그것을 대신 실행 |
 | `codex/status-line.py` | 배치 안 함 | `check`/`status`/`apply`/`restore`. `~/.codex/config.toml` 의 `[tui]` `status_line` 키만 줄 단위로 편집. `install.sh`·`uninstall.sh` 가 호출 |
 | `codex/cost-hook.py` | `~/.codex/cost-hook.py` | Codex Stop 훅. rollout jsonl 의 `token_count` 를 API 단가로 환산해 `systemMessage` 로 출력. 단가표는 이 파일에 있다 |
 | `codex/hooks.py` | 배치 안 함 | `check`/`status`/`apply`/`restore`. `~/.codex/hooks.json` 의 `Stop` 에 비용 훅 항목 하나만 추가/제거 |
@@ -107,7 +107,7 @@
 - **비용 훅은 Codex 를 막지 않는다**: `cost-hook.py` 는 어떤 오류든 조용히 exit 0 하고, 단가를 모르면 출력하지 않는다. 단가표를 고칠 때는 출처 URL 과 확인 날짜 주석도 같이 갱신한다.
 - **WSL 에서는 `$HOME` 밖을 건드리지 않는다**: WSL 은 `/proc/version` 의 `microsoft` 로 감지하고(`is_wsl`), Nerd Font 단계를 건너뛰고 안내만 한다. Windows 사용자 프로필에 폰트를 설치하는 식의 자동화는 넣지 않는다 — 역연산과 임시 `HOME` 왕복 시험이 성립하지 않는다. `DOTFILES_PROC_VERSION` 은 감지에 쓸 파일을 바꾸는 시험용 변수다.
 - **설치한 것만 지운다**: `--purge` 는 manifest(`brew-installed.txt`·`pkg-installed.txt`·`bin-installed.txt`·`plugin-installed.txt`)에 기록된 것만, 폰트는 파일 manifest 에 적힌 것만 제거한다. 원래 있던 것을 지우지 않는다. Linux 플러그인은 패키지 DB로 각각 조회해 새로 설치에 성공한 것만 기록한다(EPEL 포함). 패키지 설치는 `sudo -n` 이 될 때만 시도하고(비밀번호 프롬프트로 무인 설치가 멈추지 않게), 안 되면 버전 고정 태그 tarball 을 `~/.local/share/zsh/plugins` 에 풀어 `plugin-installed.txt` 에 기록한다. purge 는 그 디렉터리 아래 기록된 경로만 지운다. `.orig`/`.absent` 없는 파일·`.bak`과 설치 기록 없는 Claude 설정·Codex 훅은 보존한다.
-- **사용자 파일은 건드리지 않는다**: `~/.zshrc.pre.local`, `~/.zshrc.local`, `~/.secrets.zsh`, `~/.claude/CLAUDE.md` 는 만들지도 지우지도 않는다.
+- **사용자 파일은 건드리지 않는다**: `~/.zshrc.pre.local`, `~/.zshrc.local`, `~/.secrets.zsh`, `~/.claude/statusline-command.local.sh`, `~/.claude/CLAUDE.md` 는 만들지도 지우지도 않는다.
 - **install 과 uninstall 은 한 쌍**: `install.sh` 가 홈에 뭔가를 새로 만들면 같은 변경에서 `uninstall.sh` 에 역연산을 넣는다.
 - **번호 동기화**: `install.sh` 의 섹션 번호, 헤더 주석의 동작 목록, README 의 단계 표는 항상 같은 번호를 쓴다. 단계를 바꾸면 세 곳을 같이 고친다.
 - **zshrc 구조**: 두 zshrc 는 같은 섹션 순서(머신별 선행 → 환경·PATH → 히스토리·옵션 → 자동완성 → 툴 초기화 → alias → 시크릿 → 머신별 → 플러그인)를 지킨다. 도구·디렉터리는 존재할 때만 활성화하고 없으면 조용히 건너뛴다. `zsh-syntax-highlighting` 은 맨 마지막에 source 한다. PATH 는 `typeset -U path` 로 중복을 막는다.

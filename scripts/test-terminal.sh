@@ -22,6 +22,11 @@ for rc in zsh/zshrc.linux zsh/zshrc.macos; do
   TERM=xterm-256color zsh -fic 'source "$1"; [[ $PROMPT == pre ]]' zsh "$rc"
 done
 rm "$tmp/.zshrc.pre.local"
+# 개인용 상태 표시줄이 있으면 stdin 을 넘겨 대신 실행한다.
+mkdir -p "$tmp/.claude"
+echo 'printf "local:%s" "$(cat)"' > "$tmp/.claude/statusline-command.local.sh"
+[ "$(echo '{"a":1}' | bash claude/statusline-command.sh)" = 'local:{"a":1}' ]
+rm "$tmp/.claude/statusline-command.local.sh"
 if ./doctor.sh > "$tmp/report"; then exit 1; fi
 grep -q 'FAIL ~/.zshrc' "$tmp/report"
 test ! -e "$tmp/.config/dotfiles"
