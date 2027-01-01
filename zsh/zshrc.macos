@@ -123,9 +123,13 @@ command -v bat >/dev/null && alias cat="bat --paging=never"
 [ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
 
 # ── 플러그인 (순서 고정: autosuggestions → syntax-highlighting 은 맨 마지막) ──
-if [ -f "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]; then
-  source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
-  ZSH_AUTOSUGGEST_STRATEGY=(history completion)
-fi
-[ -f "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ] \
-  && source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+# Homebrew에 없는 플러그인은 사용자 설치 경로에서 찾는다.
+for _p in zsh-autosuggestions zsh-syntax-highlighting; do
+  for _f in "$HOMEBREW_PREFIX/share/$_p/$_p.zsh" "$HOME/.local/share/zsh/plugins/$_p/$_p.zsh"; do
+    [[ -r $_f ]] || continue
+    source "$_f"
+    [[ $_p != zsh-autosuggestions ]] || ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+    break
+  done
+done
+unset _p _f

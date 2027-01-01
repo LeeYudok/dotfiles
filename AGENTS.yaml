@@ -8,7 +8,7 @@ schema_version: '1.0'
 meta:
   name: dotfiles
   description: '새 머신에 zsh·starship·Claude/Codex/Antigravity statusline 을 한 번에 맞추는 개인 dotfiles 부트스트랩'
-  updated: '2026-11-29'
+  updated: '2027-01-01'
   repo_url: 'https://github.com/LeeYudok/dotfiles'
   tracker: github
   issue_tracker_url: 'https://github.com/LeeYudok/dotfiles/issues'
@@ -85,7 +85,7 @@ nodes:
   deploy_to: '~/.config/eza/theme.yml'
 - id: zshrc-macos
   type: config
-  label: 'Darwin 용 zshrc. HOMEBREW_PREFIX 자동 감지'
+  label: 'Darwin 용 zshrc. HOMEBREW_PREFIX 자동 감지, 사용자 설치 플러그인 지원'
   path: zsh/zshrc.macos
   deploy_to: '~/.zshrc'
 - id: zshrc-linux
@@ -111,7 +111,7 @@ nodes:
   deploy_to: '~/.local/share/dotfiles/bin/dok3ax'
 - id: doctor
   type: bash-script
-  label: '도구와 설정 진단'
+  label: '도구와 설정, Codex 상태 표시줄과 비용 훅 진단'
   path: doctor.sh
   files: [scripts/test-terminal.sh]
 - id: linux-bundle
@@ -130,7 +130,7 @@ nodes:
   deploy_to: '~/.claude/statusline-command.sh'
 - id: codex-status-line
   type: python-script
-  label: 'check/apply/restore. ~/.codex/config.toml 의 [tui] status_line 키만 줄 단위 편집'
+  label: 'check/status/apply/restore. ~/.codex/config.toml 의 [tui] status_line 키만 줄 단위 편집'
   path: codex/status-line.py
 - id: codex-cost-hook
   type: python-script
@@ -139,7 +139,7 @@ nodes:
   deploy_to: '~/.codex/cost-hook.py'
 - id: codex-hooks
   type: python-script
-  label: 'check/apply/restore. ~/.codex/hooks.json 의 Stop 에 비용 훅 항목 하나만 추가/제거'
+  label: 'check/status/apply/restore. ~/.codex/hooks.json 의 Stop 에 비용 훅 항목 하나만 추가/제거'
   path: codex/hooks.py
 - id: agy-statusline
   type: bash-script
@@ -294,6 +294,8 @@ edges:
 - {from: install, to: claude-statusline, rel: deploys}
 - {from: install, to: codex-cost-hook, rel: deploys}
 - {from: install, to: agy-statusline, rel: deploys}
+- {from: doctor, to: codex-status-line, rel: invokes}
+- {from: doctor, to: codex-hooks, rel: invokes}
 - {from: install, to: codex-status-line, rel: invokes}
 - {from: install, to: codex-hooks, rel: invokes}
 - {from: install, to: agy-settings, rel: invokes}

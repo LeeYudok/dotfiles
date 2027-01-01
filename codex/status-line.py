@@ -7,6 +7,7 @@ Codex CLI 는 Claude Code 와 달리 외부 명령을 실행하는 status line �
 
 사용법 (install.sh / uninstall.sh 가 호출):
   status-line.py check     # 쓰지 않고 apply 가 가능한지만 검사 (깨진 TOML·미지원 표기면 exit 1)
+  status-line.py status    # 관리 항목이 저장소 설정과 같을 때만 종료 코드 0을 반환한다.
   status-line.py apply     # status_line 키를 WANT 로 맞춤. 최초 1회 설치 전 상태를 ~/.config/dotfiles/backup 에 기록
   status-line.py restore   # 기록해 둔 설치 전 값으로 되돌림 (없던 키면 제거)
 
@@ -189,6 +190,13 @@ def cmd_check():
         plan_apply(read(CONFIG))
 
 
+def cmd_status():
+    if not os.path.exists(CONFIG):
+        sys.exit(1)
+    _, changed = plan_apply(read(CONFIG))
+    sys.exit(int(changed))
+
+
 def cmd_apply():
     existed = os.path.exists(CONFIG)
     text = read(CONFIG) if existed else ""
@@ -259,9 +267,9 @@ def cmd_restore():
 
 
 if __name__ == "__main__":
-    cmds = {"check": cmd_check, "apply": cmd_apply, "restore": cmd_restore}
+    cmds = {"status": cmd_status, "check": cmd_check, "apply": cmd_apply, "restore": cmd_restore}
     if len(sys.argv) != 2 or sys.argv[1] not in cmds:
-        sys.exit(f"사용법: {sys.argv[0]} check|apply|restore")
+        sys.exit(f"사용법: {sys.argv[0]} check|status|apply|restore")
     try:
         cmds[sys.argv[1]]()
     except Abort as e:

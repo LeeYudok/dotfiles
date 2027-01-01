@@ -16,4 +16,21 @@ done
 if ./doctor.sh > "$tmp/report"; then exit 1; fi
 grep -q 'FAIL ~/.zshrc' "$tmp/report"
 test ! -e "$tmp/.config/dotfiles"
-echo 'OK PuTTY, doctor'
+mkdir -p "$HOME/.codex"
+./doctor.sh > "$tmp/report" || :
+grep -q 'FAIL Codex status-line' "$tmp/report"
+grep -q 'FAIL Codex hooks' "$tmp/report"
+test ! -e "$HOME/.codex/config.toml"
+test ! -e "$HOME/.codex/hooks.json"
+python3 codex/status-line.py apply
+python3 codex/hooks.py apply
+./doctor.sh > "$tmp/report" || :
+grep -q 'OK   Codex status-line' "$tmp/report"
+grep -q 'OK   Codex hooks' "$tmp/report"
+plugins="$HOME/.local/share/zsh/plugins"
+for name in zsh-autosuggestions zsh-syntax-highlighting; do
+  mkdir -p "$plugins/$name"
+  echo "loaded+=($name)" > "$plugins/$name/$name.zsh"
+done
+HOMEBREW_PREFIX="$tmp/brew" zsh -fic 'source zsh/zshrc.macos; [[ $loaded == "zsh-autosuggestions zsh-syntax-highlighting" ]]'
+echo 'OK PuTTY, doctor, Codex, zsh'
