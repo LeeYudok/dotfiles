@@ -1,7 +1,7 @@
 #!/bin/bash
 # --yolo로 시작하거나 메뉴에서 y로 이번 실행의 권한 모드를 전환한다.
 set -eu
-version='1.1.0'
+version='1.2.0'
 lang=ko
 yolo=0
 for arg do
@@ -21,7 +21,7 @@ if [[ $lang == en ]]; then
   t_move='Move' t_run='Run' t_quit='Quit'
   notes=('Skip permissions' 'Skip permissions' 'No approval · no sandbox' 'No approval · no sandbox'
          'Approve all but denied' 'Trust project files' 'Auto-approve all tools' 'Approve all but denied'
-         'No risky-command prompts' 'Default')
+         'Default')
 else
   t_tty='터미널에서 실행하세요.'
   t_none='없음' t_unlisted='미등록'
@@ -31,15 +31,15 @@ else
   t_move='이동' t_run='실행' t_quit='종료'
   notes=('권한 승인 생략' '권한 승인 생략' '승인 생략 · 샌드박스 해제' '승인 생략 · 샌드박스 해제'
          '거부 규칙 외 자동 승인' '프로젝트 파일 신뢰' '모든 도구 호출 자동 승인' '거부 규칙 외 자동 승인'
-         '위험 명령 승인 생략' '기본 설정')
+         '기본 설정')
 fi
 [[ -t 0 && -t 1 ]] || { echo "$t_tty" >&2; exit 1; }
-names=('Claude Code' 'Antigravity' 'Codex' 'Codex On-prem' 'OpenCode' 'Pi' 'omp' 'Kilo Code' 'Hermes Agent' 'Ollama')
-licenses=('Commercial' 'Commercial' 'Apache-2.0' 'Apache-2.0' 'MIT' 'MIT' 'MIT' 'MIT' 'MIT' 'MIT')
-commands=('claude' 'agy' 'codex' 'codex-onprem' 'opencode' 'pi' 'omp' 'kilo' 'hermes' 'ollama')
+names=('Claude Code' 'Antigravity' 'Codex' 'Codex On-prem' 'OpenCode' 'Pi' 'omp' 'Kilo Code' 'Ollama')
+licenses=('Commercial' 'Commercial' 'Apache-2.0' 'Apache-2.0' 'MIT' 'MIT' 'MIT' 'MIT' 'MIT')
+commands=('claude' 'agy' 'codex' 'codex-onprem' 'opencode' 'pi' 'omp' 'kilo' 'ollama')
 flags=('--dangerously-skip-permissions' '--dangerously-skip-permissions' '--dangerously-bypass-approvals-and-sandbox' '--dangerously-bypass-approvals-and-sandbox'
        '--auto' '--approve' '--auto-approve' '--auto'
-       '--yolo' '')
+       '')
 count=${#names[@]}
 default_note='기본 설정'
 [[ $lang != en ]] || default_note='Default'
@@ -55,9 +55,9 @@ update_mode() {
 }
 update_mode
 # KST: npm (Codex, Claude Code), Google macOS archive (agy), GitHub (Ollama).
-released=('2.1.358 2026-12-24' '1.6.4 2026-12-24' '0.180.0 2026-12-23' '0.180.0 2026-12-23'
-          '2.6.7 2026-12-22' '1.12.0 2026-12-26' '19.8.14 2026-12-24' '7.11.3 2026-12-24'
-          '1.1.1 2026-12-25' '0.40.26 2026-12-24')
+released=('2.1.358 2026-12-24' '1.6.7 2026-12-31' '0.180.0 2026-12-23' '0.180.0 2026-12-23'
+          '2.7.0 2026-12-29' '1.12.0 2026-12-26' '19.9.1 2026-12-31' '7.11.3 2026-12-24'
+          '0.40.26 2026-12-24')
 contact='dok3ax'
 idx=0
 probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/dok3ax.XXXXXX")
@@ -290,7 +290,7 @@ draw() {
     return
   fi
   small=0
-  # 80×24에서도 도장 아홉 줄과 에이전트 열 개를 모두 표시한다.
+  # 80×24에서도 도장 아홉 줄과 에이전트 아홉 개를 모두 표시한다.
   if (( rows >= count+14 && width >= 60 )); then
     start=14 logo_top=2
     if (( rows < count+16 )); then start=12 logo_top=1; fi

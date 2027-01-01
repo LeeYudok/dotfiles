@@ -18,7 +18,7 @@ COMMANDS = [
     "codex --dangerously-bypass-approvals-and-sandbox",
     "codex-onprem --dangerously-bypass-approvals-and-sandbox",
     "opencode --auto", "pi --approve", "omp --auto-approve",
-    "kilo --auto", "hermes --yolo",
+    "kilo --auto",
     "ollama",
 ]
 CASES = [(b"\033[B" * i + b"\r", command) for i, command in enumerate(COMMANDS)]
