@@ -393,7 +393,7 @@ policies:
 - {id: no-dir-for-absent-tool, rule: 'Codex·Antigravity 를 쓰지 않는 머신에서는 ~/.codex, ~/.gemini 를 만들지 않는다', source: AGENTS.md, files: [install.sh]}
 - {id: wsl-home-only, rule: 'WSL 에서는 $HOME 밖을 건드리지 않는다. 폰트는 안내만', source: AGENTS.md, files: [install.sh]}
 - {id: remove-only-installed, rule: '--purge 는 manifest 에 기록된 패키지·폰트 파일·플러그인 디렉터리만 제거. 플러그인·EPEL은 새로 설치한 것만 기록. tarball 플러그인은 plugin-installed.txt 에 기록된 ~/.local/share/zsh/plugins 아래 경로만 지운다. 기록 없는 파일·백업·Claude 설정·Codex 훅은 보존', source: AGENTS.md, files: [uninstall.sh]}
-- {id: user-files-untouched, rule: '~/.zshrc.pre.local, ~/.zshrc.local, ~/.secrets.zsh, ~/.claude/CLAUDE.md 는 만들지도 지우지도 않는다', source: AGENTS.md}
+- {id: user-files-untouched, rule: '~/.zshrc.pre.local, ~/.zshrc.local, ~/.secrets.zsh, ~/.claude/statusline-command.local.sh, ~/.claude/CLAUDE.md 는 만들지도 지우지도 않는다', source: AGENTS.md}
 - {id: install-uninstall-pair, rule: 'install.sh 가 새로 만드는 것은 같은 변경에서 uninstall.sh 에 역연산', source: AGENTS.md, files: [install.sh, uninstall.sh]}
 - {id: step-numbering-sync, rule: 'install.sh 섹션 번호·헤더 주석·README 단계 표는 같은 번호', source: AGENTS.md, files: [install.sh, README.md]}
 - {id: zshrc-structure, rule: '두 zshrc 는 같은 섹션 순서, 도구는 있을 때만, zsh-syntax-highlighting 은 맨 마지막', source: AGENTS.md, files: [zsh/zshrc.macos, zsh/zshrc.linux]}

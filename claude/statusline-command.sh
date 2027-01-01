@@ -8,6 +8,9 @@
 # 렌더 빈도가 높으므로 jq 는 한 번만 호출해 US(0x1f) 로 이어 붙인 모든 필드를 한 줄로 받는다.
 # 없는 필드(구형 CLI·축약 payload)는 해당 구간을 통째로 생략한다.
 
+# 개인용 스크립트가 있으면 stdin 을 그대로 넘겨 대신 실행한다 (미추적, install.sh 가 만들거나 바꾸지 않음).
+[ -f "$HOME/.claude/statusline-command.local.sh" ] && exec bash "$HOME/.claude/statusline-command.local.sh"
+
 input=$(cat)
 
 # --- palette (256-color, dim/muted for a quieter look) ---

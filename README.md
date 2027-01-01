@@ -282,7 +282,7 @@ windows\uninstall-git.cmd -KeepBackup
 - `~/.codex/hooks.json` 은 다른 도구도 자기 훅을 넣고 빼는 공유 파일이라 원본으로 통째 되돌리지 않고, 비용 훅 항목(`~/.codex/cost-hook.py` 를 가리키는 것)만 뺀다. 설치 전에 파일이 없었고 남는 훅도 없으면 파일을 지운다. `~/.codex/cost-hook.py` 는 다른 배치 파일과 같은 규칙으로 복원/삭제한다.
 - `~/.gemini/antigravity-cli/settings.json` 도 `statusLine` 키만 설치 전 값으로 되돌린다(설치 전에 없던 파일이고 남는 키가 없으면 파일 삭제). 스크립트는 다른 배치 파일과 같은 규칙으로 복원/삭제하고, 비게 된 `~/.gemini/antigravity-cli`·`~/.gemini` 는 지운다. 설치가 agy 단계를 건너뛴 머신에서는 아무것도 하지 않는다.
 - yolo 래퍼(`~/.local/share/dotfiles/bin/claude`·`agy`)도 같은 규칙으로 지우고, 비게 된 `~/.local/share/dotfiles/bin`·`~/.local/share/dotfiles` 를 지운다.
-- `~/.zshrc.pre.local`, `~/.zshrc.local`, `~/.secrets.zsh`, `~/.claude/CLAUDE.md` 는 사용자 파일이므로 건드리지 않는다.
+- `~/.zshrc.pre.local`, `~/.zshrc.local`, `~/.secrets.zsh`, `~/.claude/statusline-command.local.sh`, `~/.claude/CLAUDE.md` 는 사용자 파일이므로 건드리지 않는다.
 - 폰트는 manifest 에 적힌 파일만 지운다. manifest 없이 설치된 옛 머신은 마커만 지우고 경고를 낸다.
 - `--purge` 는 `install.sh` 가 **새로 설치했다고 기록한 것만** 제거한다. 이미 깔려 있던 starship/eza 등은 건드리지 않는다. Linux 플러그인과 EPEL도 새로 설치에 성공한 패키지만 기록한다. sudo 없이 tarball 로 받은 플러그인은 `~/.local/share/zsh/plugins` 아래 기록된 디렉터리만 지운다.
 - 끝나면 `~/.zshrc` 가 원본(또는 없음)으로 돌아가 zsh 기본 프롬프트로 동작한다. 기본 셸 자체는 `chsh` 로 직접 되돌린다.
@@ -346,6 +346,8 @@ $1.51 5m(api 1m) │ cache 95% │ 5h 16% (⟲)12:00 │ 7d 64% (⟲)11/14 05:00
 ```
 
 렌더 빈도가 높으므로 `jq` 는 한 번만 호출해 모든 필드를 US(0x1f) 구분자로 받는다(탭은 IFS 공백류라 빈 필드가 합쳐져 값이 밀린다). payload 에 없는 필드는 그 구간을 통째로 생략하므로, 해당 키를 주지 않는 CLI 버전에서도 나머지는 그대로 나온다. 컨텍스트와 5시간·주간 사용 한도는 60%/80% 에서 색이 바뀌고, `exceeds_200k_tokens` 가 참이면 경고색과 `>200k` 표시가 붙는다.
+
+다른 모양을 쓰려면 `~/.claude/statusline-command.local.sh`(미추적)에 스크립트를 둔다. 파일이 있으면 저장소 스크립트가 같은 JSON 을 stdin 으로 넘겨 대신 실행하므로, `install.sh` 를 다시 실행해도 개인 설정이 유지된다.
 
 `install.sh` 는 스크립트를 배치하고 `~/.claude/settings.json` 의 `statusLine` 키 하나만 merge 한다. `settings.json` 전체와 `~/.claude/CLAUDE.md` 같은 개인 지침은 이 저장소가 관리하지 않는다.
 
